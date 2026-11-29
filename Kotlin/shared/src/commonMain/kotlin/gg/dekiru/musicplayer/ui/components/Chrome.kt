@@ -39,6 +39,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -53,8 +54,6 @@ import gg.dekiru.musicplayer.ui.search.WifiSlashIcon
 import gg.dekiru.musicplayer.ui.tetsubiType
 
 // Page chrome shared by every screen (docs/redesign.md section 4).
-
-private val hairlineWidth = 0.5.dp
 
 /** A 40 dp round touch target for header icons. */
 @Composable
@@ -98,7 +97,8 @@ fun PageHeader(
             }
         }
         if (title != null) {
-            Text(title, style = tetsubiType.pageTitle, color = TetsubiColors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            // A heading for screen readers (TalkBack moves between headings), as every title below.
+            Text(title, style = tetsubiType.pageTitle, color = TetsubiColors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
         } else {
             Box(Modifier.weight(1f))
         }
@@ -118,7 +118,7 @@ fun SectionHeader(
         modifier.fillMaxWidth().padding(horizontal = horizontalPadding).padding(top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = tetsubiType.sectionTitle, color = TetsubiColors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(title, style = tetsubiType.sectionTitle, color = TetsubiColors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).semantics { heading() })
         if (onSeeAll != null) {
             Row(
                 Modifier.clip(RoundedCornerShape(Radii.FULL_PERCENT)).clickable(role = Role.Button, onClick = onSeeAll)
@@ -245,7 +245,7 @@ fun ListRow(
 @Composable
 fun PageTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
     Column(modifier.fillMaxWidth().padding(horizontal = LocalWindowClass.current.pageMargin).padding(bottom = 4.dp)) {
-        Text(title, style = tetsubiType.pageTitle, color = TetsubiColors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(title, style = tetsubiType.pageTitle, color = TetsubiColors.textPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.semantics { heading() })
         if (subtitle != null) Text(subtitle, style = tetsubiType.body, color = TetsubiColors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -484,12 +484,4 @@ fun SettingsToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
 @Composable
 fun SettingsValue(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier = modifier, style = tetsubiType.body, color = TetsubiColors.textSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-}
-
-/** Star button for favourites: outline when off, filled pink when on (replaces the heart). */
-@Composable
-fun FavouriteStar(favourite: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier, size: Dp = 24.dp) {
-    HeaderIconButton(if (favourite) "Remove from favourites" else "Add to favourites", onToggle, modifier) {
-        StarIcon(size, filled = favourite, color = if (favourite) TetsubiColors.pink else TetsubiColors.textPrimary)
-    }
 }

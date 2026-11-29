@@ -59,23 +59,19 @@ internal fun artAccentLine(itemId: String, fromFile: Boolean, r: AccentResolutio
 private data class ResolvedAccent(val itemId: String?, val localPath: String?, val color: Color?)
 
 /**
- * Now Playing's progress colour from the shown picture ([itemId]: the
- * track's own or the album's; [localPath]: a downloaded one, used instead),
- * as iOS. Null (the usual blue) while it is worked out, when the picture
- * can't be had, or when it has no suitable colour. It is never the previous
- * track's colour: a result only counts for the (id, path) it was worked out
- * for. Each resolution writes one `art accent:` log line.
- */
-@Composable
-fun rememberArtAccent(api: JellyfinApi, itemId: String?, localPath: String? = null): Color? =
-    rememberArtAccentResult(api, itemId, localPath).color
-
-/**
- * What [rememberArtAccent] knows for the current picture: [resolved] is false while it is still
+ * What [rememberArtAccentResult] knows for the current picture: [resolved] is false while it is still
  * being worked out (then [color] is null), true once it is known ([color] null: no suitable colour).
  */
 internal data class ArtAccentResult(val resolved: Boolean, val color: Color?)
 
+/**
+ * Now Playing's progress colour from the shown picture ([itemId]: the
+ * track's own or the album's; [localPath]: a downloaded one, used instead),
+ * as iOS. No colour while it is worked out, when the picture can't be had,
+ * or when it has no suitable colour. It is never the previous track's
+ * colour: a result only counts for the (id, path) it was worked out for.
+ * Each resolution writes one `art accent:` log line.
+ */
 @Composable
 internal fun rememberArtAccentResult(api: JellyfinApi, itemId: String?, localPath: String? = null): ArtAccentResult {
     val context = LocalPlatformContext.current
@@ -120,11 +116,6 @@ internal fun rememberHeldAccent(result: ArtAccentResult): Color {
  * until it's worked out or when the art has none.
  */
 fun resolveAccent(art: Color?): Color = art ?: TetsubiColors.blue
-
-/** [resolveAccent] fading as the art changes (as the background does). */
-@Composable
-fun rememberAnimatedAccent(art: Color?): Color =
-    animateColorAsState(resolveAccent(art), tween(300), label = "accent").value
 
 /**
  * The art at `url` through the app's image cache, as a bitmap whose pixels

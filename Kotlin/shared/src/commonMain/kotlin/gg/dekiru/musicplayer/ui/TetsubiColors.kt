@@ -16,12 +16,8 @@ object TetsubiColors {
     val green = Color(0xFF30D158)
     /** Download failures: iOS system red (dark). */
     val red = Color(0xFFFF453A)
-    /** Boxes over the background picture (Settings, Downloads): 50% black. */
-    val groupBackground = Color.Black.copy(alpha = 0.5f)
     /** Artist name under album titles. */
     val albumArtistText = Color.White.copy(alpha = 0.85f)
-    /** Release year under the artist, one step dimmer. */
-    val albumYearText = Color.White.copy(alpha = 0.65f)
 
     // Redesign tokens (docs/redesign.md section 6). Dark only.
     /** Cards, bars, groups, the mini player and the sidebar: white 8%. */
