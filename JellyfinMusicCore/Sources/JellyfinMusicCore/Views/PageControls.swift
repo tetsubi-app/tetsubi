@@ -293,17 +293,43 @@ private struct PopGestureEnabler: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> Host { Host() }
     func updateUIViewController(_ controller: Host, context: Context) {}
 
-    final class Host: UIViewController, UIGestureRecognizerDelegate {
+    final class Host: UIViewController {
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
             guard let nav = navigationController else { return }
-            nav.interactivePopGestureRecognizer?.delegate = self
-            nav.interactivePopGestureRecognizer?.isEnabled = true
+            PopGestureDelegate.install(on: nav)
         }
+    }
+}
 
-        func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
-            (navigationController?.viewControllers.count ?? 0) > 1
+/// The swipe-back recognizer's delegate: one per navigation controller, kept by
+/// it for as long as it lives. The recognizer holds its delegate weakly, so a
+/// page can't be the delegate: once that page had gone the recognizer had none,
+/// and a swipe on the root page began a pop with nothing to pop.
+private final class PopGestureDelegate: NSObject, UIGestureRecognizerDelegate {
+    private static var key: UInt8 = 0
+    private weak var navigationController: UINavigationController?
+
+    private init(_ navigationController: UINavigationController) {
+        self.navigationController = navigationController
+    }
+
+    static func install(on nav: UINavigationController) {
+        guard let recognizer = nav.interactivePopGestureRecognizer else { return }
+        let delegate: PopGestureDelegate
+        if let existing = objc_getAssociatedObject(nav, &key) as? PopGestureDelegate {
+            delegate = existing
+        } else {
+            delegate = PopGestureDelegate(nav)
+            objc_setAssociatedObject(nav, &key, delegate, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         }
+        if recognizer.delegate !== delegate { recognizer.delegate = delegate }
+        recognizer.isEnabled = true
+    }
+
+    /// Only with a page to go back to (never on a tab's root page).
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        (navigationController?.viewControllers.count ?? 0) > 1
     }
 }
 #endif
