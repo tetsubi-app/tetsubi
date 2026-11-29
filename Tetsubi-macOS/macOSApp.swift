@@ -29,6 +29,11 @@ struct macOSApp: App {
                 .frame(minWidth: 360, minHeight: 480)
         }
         .defaultSize(width: 1100, height: 760)
+        // No title bar: the close, minimise and zoom buttons sit in the window
+        // itself, over the top of the sidebar or rail (whose surface runs up
+        // behind them) or above the page in a narrow window. The strip they
+        // sit in is kept clear of content, and still drags the window.
+        .windowStyle(.hiddenTitleBar)
         .commands { AppCommands() }
     }
 }
