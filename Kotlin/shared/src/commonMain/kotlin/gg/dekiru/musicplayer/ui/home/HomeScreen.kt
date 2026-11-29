@@ -52,6 +52,7 @@ import gg.dekiru.musicplayer.ui.components.SectionHeader
 import gg.dekiru.musicplayer.ui.downloads.coverPath
 import gg.dekiru.musicplayer.ui.downloads.rememberIsDownloaded
 import gg.dekiru.musicplayer.ui.layout.LocalWindowClass
+import gg.dekiru.musicplayer.ui.layout.WindowClass
 import gg.dekiru.musicplayer.ui.layout.rememberBottomInset
 import gg.dekiru.musicplayer.ui.layout.PageScaffold
 import gg.dekiru.musicplayer.ui.layout.pageHeaderInset
@@ -182,7 +183,11 @@ private fun hasAnyAlbums(model: HomeModel) =
 
 /** A shelf title (20 semibold); with `onMore`, a blue "See all" on the right opens the full list. */
 private fun LazyListScope.section(title: String, onMore: (() -> Unit)? = null) {
-    item(key = "title-$title") { SectionHeader(title, Modifier.padding(top = 8.dp), onSeeAll = onMore) }
+    item(key = "title-$title") {
+        // Room above each shelf's title (more on wide windows, as iOS), and a little more under it.
+        val top = if (LocalWindowClass.current == WindowClass.Compact) 8.dp else 16.dp
+        SectionHeader(title, Modifier.padding(top = top, bottom = 4.dp), onSeeAll = onMore)
+    }
 }
 
 private fun LazyListScope.albumSection(

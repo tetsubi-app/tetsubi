@@ -90,7 +90,7 @@ public struct HomeView: View {
         // "On this day" first: the most distinctive shelf. Hidden when nothing
         // was released on today's date.
         if showsOnThisDay {
-            SectionHeader("On this day")
+            SectionHeader("On this day").homeSection()
             if let entries = viewModel?.onThisDay, !entries.isEmpty {
                 CardShelf(items: entries) { entry, width in
                     AlbumCardLink(api: api, album: entry.album, width: width, isDownloaded: isDownloaded(entry.album),
@@ -101,25 +101,25 @@ public struct HomeView: View {
             }
         }
 
-        SectionHeader("Favourites", seeAllValue: HomeMore.favourites)
+        SectionHeader("Favourites", seeAllValue: HomeMore.favourites).homeSection()
         albumShelf(viewModel?.favorites, empty: "No favourite albums yet.")
 
-        SectionHeader("Random albums", seeAllValue: HomeMore.random)
+        SectionHeader("Random albums", seeAllValue: HomeMore.random).homeSection()
         albumShelf(viewModel?.randomAlbums, empty: "No random albums available.")
 
         // Only when there's at least one playlist.
         playlistsShelf
 
-        SectionHeader("Recently played", seeAllValue: HomeMore.recentlyPlayed)
+        SectionHeader("Recently played", seeAllValue: HomeMore.recentlyPlayed).homeSection()
         albumShelf(viewModel?.recentlyPlayed, empty: "No recently played music yet.")
 
-        SectionHeader("Recently added")
+        SectionHeader("Recently added").homeSection()
         albumShelf(viewModel?.recentlyAdded, empty: "No recently added music.")
     }
 
     @ViewBuilder
     private var offlineShelves: some View {
-        SectionHeader("Downloaded")
+        SectionHeader("Downloaded").homeSection()
         let downloaded = downloadedRow
         if downloaded.isEmpty {
             emptyLine("No downloaded albums yet.")
@@ -141,7 +141,7 @@ public struct HomeView: View {
     @ViewBuilder
     private var playlistsShelf: some View {
         if !shownPlaylists.isEmpty {
-            SectionHeader("Playlists", onSeeAll: onShowPlaylists)
+            SectionHeader("Playlists", onSeeAll: onShowPlaylists).homeSection()
             CardShelf(items: shownPlaylists) { playlist, width in
                 PlaylistCardLink(api: api, playlist: playlist, width: width)
             }
@@ -291,5 +291,25 @@ struct RandomAlbumsView: View {
         }
         if case .success(let items) = result { albums = DiscGrouping.merge(items) }
         loaded = true
+    }
+}
+
+private extension View {
+    /// A shelf's title on Home: room above it, so each shelf reads as its own
+    /// group under the last one's captions (and the first clears the header
+    /// bar), and a little more under it. Both grow with the Mac's type scale;
+    /// without that a big window had large titles a hair apart.
+    func homeSection() -> some View {
+        modifier(HomeSectionSpacing())
+    }
+}
+
+private struct HomeSectionSpacing: ViewModifier {
+    @Environment(\.windowWidthClass) private var windowClass
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.top, (windowClass == .compact ? Spacing.s : Spacing.l).scaled)
+            .padding(.bottom, Spacing.xs.scaled)
     }
 }
