@@ -18,8 +18,8 @@ Content max width 1600, then centred. No 720 dp "islands".
 
 - Five destinations everywhere, same order: Home, Library, Search, Downloads, Settings.
 - Compact: bottom tab bar (icon over 11 sp label, selected = blue, hairline above), mini player docked directly above it.
-- Medium: rail 80 wide (icon over label, selected item has blue tint pill), mini player docked at the bottom of the content area.
-- Expanded: sidebar 240: brand row, the five destinations (selected = blue tint, blue text), a "Playlists" list (first few playlists, tap opens), and a connection status row at the bottom (green dot + server name). Mini player docked at the bottom of the content pane (72 high).
+- Medium: rail 80 wide (icon over label, selected item has blue tint pill; it scrolls when the window is too short for all five, as on a phone on its side), mini player docked at the bottom of the content area.
+- Expanded: sidebar 240: brand row, the five destinations (selected = blue tint, blue text), a "Playlists" list (first few playlists; a tap selects Library and makes that playlist its only page, so picking several, or one twice, never stacks pages), and a connection status row at the bottom (green dot + server name). Mini player docked at the bottom of the content pane (72 high).
 - Mini player: docked full width of the content area (not a floating narrow pill): 44 art, title + artist/album, prev/play/next; on Medium/Expanded also a seek bar, Queue and Cast buttons; a 3 dp progress line on top edge. The progress line, seek bar and Cast icon use the same art-derived accent as Now Playing (blue without art). Tapping it opens Now Playing.
 - Per-destination back stacks, tap active tab to pop to root, Esc/back unchanged.
 - Hide the tab bar while the keyboard is up (Android).
