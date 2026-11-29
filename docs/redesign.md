@@ -28,6 +28,8 @@ Content fills the room beside the navigation at every width (no cap, no 720 dp "
 
 columns = max(2, floor((contentWidth + gutter) / (minCard + gutter))); card width = (contentWidth - (columns-1) * gutter) / columns; cards fill their column. contentWidth = window/pane width minus 2 x page margin.
 
+Under a page's pinned header, the first thing (a cover, a settings group, a Home shelf's title) sits 8 below it on Compact and 16 wider; on the Mac that gap grows with the window's type scale (`WindowWidthClass.underHeaderGap`). Grid pages keep their page margin there.
+
 Density (global, remembered, one setting for every grid): **S** minCard 104, **M** 148 (default), **L** 200. On the Mac the minimum card is multiplied by the window's type scale (`UIScale`, 1.0 to 1.6), so covers grow with the text under them in a big window instead of staying small beneath enlarged titles.
 Resulting columns (content width = window or pane width minus the page margins; window 390 / 754 / 1280 with rail and sidebar gives content 358 / 658 / 976): M = 2 / 4 / 5, S = 3 / 5 / 8, L = 2 / 3 / 4.
 
