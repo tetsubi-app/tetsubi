@@ -100,6 +100,9 @@ import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
+/** The notices over the page (added to a playlist, playing next) stay a banner in a very wide window. */
+private val NoticeMaxWidth = 1600.dp
+
 /** A page on a tab's back stack, with its own model (kept while you go deeper and come back). */
 private sealed class Entry(val key: String, val scope: CoroutineScope)
 private class AlbumEntry(key: String, val model: AlbumModel, scope: CoroutineScope) : Entry(key, scope)
@@ -276,10 +279,11 @@ fun SignedInApp(session: AppSession, api: JellyfinApi) {
                     )
                 }
             }
-            // The content area: at most 1600 wide, centred.
+            // The content area fills the room beside the navigation: grids and shelves take more columns, and
+            // the panes that are lists of text keep to a readable width themselves.
             Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
                 Column(
-                    Modifier.widthIn(max = WindowClass.MAX_CONTENT_WIDTH).fillMaxHeight().fillMaxWidth()
+                    Modifier.fillMaxHeight().fillMaxWidth()
                         .then(if (compact) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.End))),
                 ) {
                     // The tab bar (Compact) keeps clear of the navigation bar, so the screens don't.
@@ -381,13 +385,13 @@ fun SignedInApp(session: AppSession, api: JellyfinApi) {
         AddToPlaylistSheet(addToPlaylist)
         PlaylistNoticeBanner(
             addToPlaylist,
-            Modifier.align(Alignment.TopCenter).padding(start = navInset).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).widthIn(max = WindowClass.MAX_CONTENT_WIDTH),
+            Modifier.align(Alignment.TopCenter).padding(start = navInset).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).widthIn(max = NoticeMaxWidth),
         )
         // "Playing next" / "Added to queue".
         if (playing != null) {
             QueueNoticeBanner(
                 playing,
-                Modifier.align(Alignment.TopCenter).padding(start = navInset).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).widthIn(max = WindowClass.MAX_CONTENT_WIDTH),
+                Modifier.align(Alignment.TopCenter).padding(start = navInset).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).widthIn(max = NoticeMaxWidth),
             )
         }
         // Replace queue · Play Next · Add to Queue, when Play would replace more than the playing album.

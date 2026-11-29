@@ -24,9 +24,6 @@ enum class WindowClass(val pageMargin: Dp, val gutter: Dp) {
         const val MEDIUM_FROM = 600f
         const val EXPANDED_FROM = 1024f
 
-        /** Content never grows wider than this; it is centred beyond it. */
-        val MAX_CONTENT_WIDTH = 1600.dp
-
         fun fromWidth(widthDp: Float): WindowClass = when {
             widthDp >= EXPANDED_FROM -> Expanded
             widthDp >= MEDIUM_FROM -> Medium
