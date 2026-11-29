@@ -142,4 +142,21 @@ class ArtistPlaybackTest {
         assertTrue(s.engine.items.isEmpty())
         assertEquals("This artist has no tracks.", s.player.lastError)
     }
+
+    @Test
+    fun aPlayThatFailsLeavesWhatWasPlayingPlaying() = runTest {
+        val s = setup()
+        s.player.play(artist, albums)
+        settle()
+        assertTrue(s.player.isPlaying)
+        val queued = s.engine.items.map { it.id }
+        // Another artist with nothing to play: the message shows, the music carries on.
+        s.player.play(artist, emptyList())
+        settle()
+        assertEquals("This artist has no tracks.", s.player.lastError)
+        assertTrue(s.player.isPlaying, "still playing, so Play/Pause still pauses")
+        assertTrue(s.engine.playing)
+        assertEquals(queued, s.engine.items.map { it.id })
+        assertFalse(s.player.isLoading)
+    }
 }

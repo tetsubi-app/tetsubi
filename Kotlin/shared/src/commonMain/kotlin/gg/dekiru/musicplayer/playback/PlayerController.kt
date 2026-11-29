@@ -931,10 +931,14 @@ class PlayerController(
         loadEngine(play = true)
     }
 
+    /**
+     * A Play that came to nothing (its tracks couldn't be loaded, or there are none). The engine was
+     * not touched, so whatever was playing before goes on playing and still says so: Play/Pause
+     * must go on meaning pause.
+     */
     private fun fail(message: String) {
         lastError = message
         isLoading = false
-        isPlaying = false
     }
 
     // The engine
