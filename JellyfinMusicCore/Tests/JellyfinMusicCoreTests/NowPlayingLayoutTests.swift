@@ -62,6 +62,23 @@ final class NowPlayingLayoutTests: XCTestCase {
         XCTAssertEqual(NowPlayingLayout.macSheetIdealHeight(windowHeight: 1500), 880)  // capped
     }
 
+    func testMacSheetFollowsTheWindowBothWaysAndNeverSqueezesTheQueue() {
+        func size(_ w: CGFloat, _ h: CGFloat) -> CGSize { NowPlayingLayout.macSheetSize(window: CGSize(width: w, height: h)) }
+        XCTAssertEqual(size(1100, 800), CGSize(width: 940, height: 720))
+        // Narrowed under 860: the card at once, not two columns on the way down.
+        for width in stride(from: CGFloat(859), through: 460, by: -1) {
+            XCTAssertEqual(size(width, 800).width, 460)
+            XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: size(width, 800).width, isPhone: false))
+        }
+        // Widened again: two columns again, with room for the queue.
+        XCTAssertEqual(size(860, 800).width, 700)
+        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 700, isPhone: false))
+        XCTAssertGreaterThanOrEqual(700 - NowPlayingLayout.leftColumnWidth(width: 700), 340)
+        // Never bigger than the window, down to its 360 x 480 minimum; a window not measured yet gets the card.
+        XCTAssertEqual(size(360, 480), CGSize(width: 360, height: 480))
+        XCTAssertEqual(size(0, 0), CGSize(width: 460, height: 700))
+    }
+
     func testRepeatIconAndLabelFollowTheMode() {
         XCTAssertEqual(NowPlayingView.repeatIcon(.off), "repeat")
         XCTAssertEqual(NowPlayingView.repeatIcon(.all), "repeat")

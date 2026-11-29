@@ -575,22 +575,18 @@ private struct QualityToggleStyle: ButtonStyle {
 
 #if os(macOS)
 extension View {
-    /// The Mac's Now Playing sheet: opens wide enough for two columns when the
-    /// window allows, and can be resized.
+    /// The Mac's Now Playing sheet: wide enough for two columns when the
+    /// window allows, else the narrow card, and it follows the window as that
+    /// is resized.
     @ViewBuilder
     func nowPlayingSheetFrame() -> some View {
-        let window = CGSize(width: UIScale.shared.windowWidth, height: UIScale.shared.windowHeight)
-        // A narrow window (down to 360 wide) must not be forced wider by the sheet.
-        let minWidth = window.width > 0 ? min(460, window.width) : 460
-        let minHeight = window.height > 0 ? min(560, window.height) : 560
-        let sized = frame(minWidth: minWidth,
-                          idealWidth: max(minWidth, min(NowPlayingLayout.macSheetIdealWidth(windowWidth: window.width), window.width > 0 ? window.width : .infinity)),
-                          // Capped at the window, and recomputed as it is resized
-                          // (UIScale is observed), so an open sheet follows a shrinking window.
-                          maxWidth: window.width > 0 ? max(window.width, minWidth) : .infinity,
-                          minHeight: minHeight,
-                          idealHeight: max(minHeight, min(NowPlayingLayout.macSheetIdealHeight(windowHeight: window.height), window.height > 0 ? window.height : .infinity)),
-                          maxHeight: window.height > 0 ? max(window.height, minHeight) : .infinity)
+        // Recomputed as the window is resized (UIScale is observed). An exact
+        // size, not a range: with only a maximum the sheet shrank with the
+        // window (two columns with a sliver of a queue on the way down) and
+        // never grew back.
+        let size = NowPlayingLayout.macSheetSize(
+            window: CGSize(width: UIScale.shared.windowWidth, height: UIScale.shared.windowHeight))
+        let sized = frame(width: size.width, height: size.height)
         // The default sheet sizing kept the width at about 470 whatever the
         // frame said; "fitted" takes the content's ideal size.
         if #available(macOS 15.0, *) {

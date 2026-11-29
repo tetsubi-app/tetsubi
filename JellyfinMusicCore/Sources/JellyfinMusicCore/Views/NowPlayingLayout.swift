@@ -51,4 +51,14 @@ public enum NowPlayingLayout {
     public static func macSheetIdealHeight(windowHeight: CGFloat) -> CGFloat {
         max(min(windowHeight - 80, 880), 700)
     }
+
+    /// Mac sheet: its size in a window of this size (0: not measured yet), the
+    /// ideal size but never bigger than the window. The sheet is held at
+    /// exactly this, so it follows the window both ways: narrowing the window
+    /// under 860 goes straight to the 460 card (never two columns with a
+    /// squeezed queue), and widening it again brings the two columns back.
+    public static func macSheetSize(window: CGSize) -> CGSize {
+        CGSize(width: min(macSheetIdealWidth(windowWidth: window.width), window.width > 0 ? window.width : .infinity),
+               height: min(macSheetIdealHeight(windowHeight: window.height), window.height > 0 ? window.height : .infinity))
+    }
 }
