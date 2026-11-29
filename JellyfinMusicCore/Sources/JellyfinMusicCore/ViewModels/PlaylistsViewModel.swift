@@ -58,6 +58,15 @@ public final class PlaylistsViewModel {
         displayMode = defaults.string(forKey: Self.viewModeKey).flatMap(LibraryDisplayMode.init(rawValue:)) ?? .grid
     }
 
+    /// The model that lists `api`'s playlists: `current` if it was made for
+    /// this login, else a new one (a model keeps the login it was made with,
+    /// so one from before a sign-out would go on listing the old server's).
+    static func model(for api: JellyfinAPI, current: PlaylistsViewModel?,
+                      downloads: PlaylistDownloads?) -> PlaylistsViewModel {
+        if let current, current.api === api { return current }
+        return PlaylistsViewModel(api: api, downloads: downloads)
+    }
+
     // MARK: - Fetch
 
     /// Downloaded playlists the server lists differently from what's

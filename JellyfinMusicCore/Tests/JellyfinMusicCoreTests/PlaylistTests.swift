@@ -261,6 +261,16 @@ final class PlaylistAPITests: XCTestCase {
         XCTAssertEqual(next.displayMode, .list)
     }
 
+    /// The sidebar keeps its model while the login is the same, and takes a
+    /// new one after signing in again (to another server or user).
+    @MainActor
+    func testModelIsReplacedWhenTheLoginChanges() {
+        let first = makeAPI()
+        let model = PlaylistsViewModel.model(for: first, current: nil, downloads: nil)
+        XCTAssertTrue(PlaylistsViewModel.model(for: first, current: model, downloads: nil) === model)
+        XCTAssertFalse(PlaylistsViewModel.model(for: makeAPI(), current: model, downloads: nil) === model)
+    }
+
     /// Offline, the server isn't asked and nothing is left spinning.
     @MainActor
     func testLoadingOfflineAsksNothing() {

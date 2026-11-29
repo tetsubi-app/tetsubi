@@ -86,6 +86,10 @@ public struct AppRootView: View {
     private func mainTabs(
         activeAPI: JellyfinAPI
     ) -> some View {
+        // Only this choice follows the window's width: everything below it
+        // (sheets, prompts, the sidebar's playlists) stays put across 600 pt.
+        // The Mac's two shells are different views, so the tabs' own state
+        // (scroll, search text, loaded pages) is still rebuilt there.
         Group {
             if isMac && widthClass.usesTabBar {
                 compactTabs(activeAPI: activeAPI)
@@ -99,6 +103,8 @@ public struct AppRootView: View {
         .task(id: ObjectIdentifier(activeAPI)) { reloadSidebarPlaylists(activeAPI) }
         .onChange(of: selectedTab) { reloadSidebarPlaylists(activeAPI) }
         .onChange(of: NetworkMonitor.shared.isConnected) { reloadSidebarPlaylists(activeAPI) }
+        // A playlist was made, changed or deleted (the Mac's "New Playlist…" too).
+        .onChange(of: PlaylistEvents.shared.version) { reloadSidebarPlaylists(activeAPI) }
         .nowPlayingAccessory(player: player)
         .nowPlayingSheet(player: player, onShowArtist: { artist in
             // Close Now Playing, then push the artist on the tab in front.
@@ -117,8 +123,7 @@ public struct AppRootView: View {
         }
         // Play on an album or playlist with more queued: Replace / Play Next / Add to Queue.
         .queuePromptHost()
-        // Mac, narrow window: the phone-style bar below the mini player; the
-        // native top tab bar (and its » overflow) is hidden.
+        // Mac, narrow window: the phone-style bar below the mini player.
         .compactTabBarOnMac(isOn: widthClass.usesTabBar, selection: $selectedTab) { tab in
             paths[tab] = NavigationPath()
         }
@@ -233,7 +238,8 @@ public struct AppRootView: View {
 
     private func reloadSidebarPlaylists(_ activeAPI: JellyfinAPI) {
         guard usesSidebarShell else { return }
-        let model = sidebarPlaylists ?? PlaylistsViewModel(api: activeAPI, downloads: downloadManager?.playlists)
+        let model = PlaylistsViewModel.model(for: activeAPI, current: sidebarPlaylists,
+                                             downloads: downloadManager?.playlists)
         sidebarPlaylists = model
         model.load(online: NetworkMonitor.shared.isConnected)
     }
@@ -311,6 +317,7 @@ public struct AppRootView: View {
                         DispatchQueue.main.async {
                             session.signOut()
                             self.paths = [:]   // no pages from the old server
+                            self.sidebarPlaylists = nil   // nor its playlists
                             self.showLogin = true
                         }
                     },
@@ -377,19 +384,17 @@ private extension View {
 // MARK: - Now-playing placement
 
 private extension View {
-    /// Mac, compact width: hides the native tab bar and docks `CompactTabBar`
-    /// under the content (and so under the mini player). The TabView stays, so
-    /// each tab keeps its state when the window crosses 600 pt.
+    /// Mac, compact width: docks `CompactTabBar` under the content (and so
+    /// under the mini player). The inset is always applied and only its
+    /// content comes and goes, so crossing 600 pt leaves the views above it
+    /// (the Now Playing sheet, the playlist and queue prompts) as they are.
+    /// The tabs themselves are still rebuilt then; see `mainTabs`.
     @ViewBuilder
     func compactTabBarOnMac(isOn: Bool, selection: Binding<AppTab>,
                             popToRoot: @escaping (AppTab) -> Void) -> some View {
         #if os(macOS)
-        if isOn {
-            self.safeAreaInset(edge: .bottom, spacing: 0) {
-                CompactTabBar(selection: selection, onReselect: popToRoot)
-            }
-        } else {
-            self
+        self.safeAreaInset(edge: .bottom, spacing: 0) {
+            if isOn { CompactTabBar(selection: selection, onReselect: popToRoot) }
         }
         #else
         self
@@ -401,7 +406,7 @@ private extension View {
     /// line calls `onShowArtist`; `onDismiss` runs once the sheet has gone.
     ///
     /// iPad: a full-screen cover, as a sheet there is a form about 580 pt
-    /// wide and Now Playing's two columns need 640 (`NowPlayingView.isWide`).
+    /// wide and Now Playing's two columns need 600 (`NowPlayingLayout`).
     /// iPhone and Mac keep the sheet.
     @ViewBuilder
     func nowPlayingSheet(player: PlayerManager?,
@@ -530,7 +535,7 @@ struct SidebarConnectionRow: View {
 #if os(iOS)
 /// How Now Playing is presented on iOS.
 enum NowPlayingPresentation {
-    /// iPad covers the screen (the two-column layout needs ≥ 640 pt, more
+    /// iPad covers the screen (the two-column layout needs ≥ 600 pt, more
     /// than an iPad sheet's width); iPhone keeps the sheet, even on its side
     /// where a Max is regular width.
     static func usesFullScreenCover(idiom: UIUserInterfaceIdiom) -> Bool {
