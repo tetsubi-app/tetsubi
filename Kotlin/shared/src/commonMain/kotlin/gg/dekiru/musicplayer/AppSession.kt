@@ -93,6 +93,7 @@ class AppSession(val authenticator: Authenticator, val environment: AppEnvironme
             api, environment.playerEngine, playbackSettings, scope, environment.isExpensiveNetwork,
             isOnline = environment.isOnline, downloads = { _downloads.value },
             queueSaver = PlayQueueSaver(scope, queueStore),
+            fileInfoContext = Dispatchers.Default,
         )
         _player.value = player
         _downloads.value?.close()

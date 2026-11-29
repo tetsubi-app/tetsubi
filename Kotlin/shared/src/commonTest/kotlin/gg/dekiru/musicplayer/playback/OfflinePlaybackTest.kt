@@ -4,6 +4,7 @@ import gg.dekiru.musicplayer.data.api.FakeServer
 import gg.dekiru.musicplayer.data.api.FakeServer.Companion.json
 import gg.dekiru.musicplayer.data.api.path
 import gg.dekiru.musicplayer.data.models.JellyfinAlbum
+import gg.dekiru.musicplayer.data.models.JellyfinArtist
 import gg.dekiru.musicplayer.data.models.JellyfinPerson
 import gg.dekiru.musicplayer.data.models.JellyfinTrack
 import gg.dekiru.musicplayer.data.settings.InMemoryPreferences
@@ -18,8 +19,12 @@ import gg.dekiru.musicplayer.downloads.PlaylistManifest
 import gg.dekiru.musicplayer.downloads.PlaylistManifestTrack
 import gg.dekiru.musicplayer.downloads.PlaylistPaths
 import gg.dekiru.musicplayer.downloads.tempDir
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,7 +86,10 @@ class OfflinePlaybackTest {
     }
 
     /** Albums are written to disk before the manager is made (it reads them on start). */
-    private fun TestScope.setup(dir: String = tempDir(), maniac: Boolean = false, streamedId: (String) -> String = { "$it-s1" }): Setup {
+    private fun TestScope.setup(
+        dir: String = tempDir(), maniac: Boolean = false, fileInfoContext: CoroutineContext = EmptyCoroutineContext,
+        streamedId: (String) -> String = { "$it-s1" },
+    ): Setup {
         val server = FakeServer { request ->
             when (request.path) {
                 "/Items" -> {
@@ -101,7 +109,7 @@ class OfflinePlaybackTest {
         val engine = FakeEngine()
         val player = PlayerController(
             api, engine, PlaybackSettings(prefs).also { it.maniacMode = maniac }, backgroundScope,
-            isOnline = { s.online }, downloads = { manager }, random = Random(1),
+            isOnline = { s.online }, downloads = { manager }, random = Random(1), fileInfoContext = fileInfoContext,
         )
         s = Setup(server, engine, player, dir) { manager }
         return s
@@ -123,6 +131,38 @@ class OfflinePlaybackTest {
         assertFalse(s.engine.items[0].seeksByRestart)
         assertTrue(urls[1].contains("/Audio/d2-s1/"), "the other disc streams: ${urls[1]}")
         assertEquals("FLAC 902 kbps · downloaded", s.player.queue[0].qualityLabel)
+    }
+
+    /** Runs what it is given at once, counting: stands for the thread the app reads files on. */
+    private class CountingDispatcher : CoroutineDispatcher() {
+        var runs = 0
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            runs++
+            block.run()
+        }
+    }
+
+    @Test
+    fun anArtistsDownloadedFilesAreReadOffTheCallersThread() = runTest {
+        // Up to 500 files for an artist: opened on the main thread they would freeze the app.
+        val dir = tempDir()
+        writeDownload(dir, "a1", "First")
+        writeDownload(dir, "a2", "Second", tracks = 2)
+        val files = CountingDispatcher()
+        val s = setup(dir, fileInfoContext = files)
+        s.player.play(JellyfinArtist(id = "band", name = "Band"), listOf(album("a1", "First"), album("a2", "Second")))
+        settle()
+
+        assertEquals(1, files.runs, "one hop for the whole queue")
+        assertEquals(5, s.engine.items.size)
+        assertTrue(s.engine.items.all { it.url.startsWith("file://$dir/") }, "every track from its file")
+        assertTrue(s.trackFetches().isEmpty())
+        assertEquals("FLAC 901 kbps · downloaded", s.player.queue[0].qualityLabel)
+
+        // One album's few files are still read where the caller is.
+        s.player.play(album("a1", "First"))
+        settle()
+        assertEquals(1, files.runs)
     }
 
     @Test

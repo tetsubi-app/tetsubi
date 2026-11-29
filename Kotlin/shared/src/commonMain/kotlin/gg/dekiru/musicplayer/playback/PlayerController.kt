@@ -28,6 +28,8 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.random.Random
 
 /** A short message after Play Next / Add to Queue ("Playing next"); [id] tells two of the same apart. */
@@ -72,6 +74,11 @@ class PlayerController(
     private val queueSaver: PlayQueueSaver? = null,
     /** A clock in ms, for how long a track has been starting. */
     private val clock: () -> Long = { gg.dekiru.musicplayer.nowMillis() },
+    /**
+     * Where the files of a big queue (an artist's, up to [ArtistTracks.CAP] tracks) are read for their sample
+     * rate and bit depth: off the main thread in the app. Empty (the tests): where the caller is.
+     */
+    private val fileInfoContext: CoroutineContext = EmptyCoroutineContext,
 ) : EngineListener {
 
     /** What one entry plays: the track as shown, the engine's item, what the queue keeps, and its place in its album or playlist (-1: unknown). */
@@ -654,15 +661,27 @@ class PlayerController(
         for (album in ArtistTracks.albumOrder(albums)) {
             if (!ArtistTracks.needsMore(all.size)) break
             val discs = downloadedDiscs(album)
+            // The files are not opened here: hundreds of them on the main thread would freeze the app.
             all += when {
-                discs != null -> localMedia(discs, album)
-                !online -> album.allDiscs.mapNotNull { manager?.downloadedAlbum(it.id) }.takeIf { it.isNotEmpty() }?.let { localMedia(it, album) } ?: continue
-                else -> streamMedia(fetchAlbum(album).getOrElse { return Result.failure(it) }, album)
+                discs != null -> localMedia(discs, album, readFiles = false)
+                !online -> album.allDiscs.mapNotNull { manager?.downloadedAlbum(it.id) }.takeIf { it.isNotEmpty() }?.let { localMedia(it, album, readFiles = false) } ?: continue
+                else -> streamMedia(fetchAlbum(album).getOrElse { return Result.failure(it) }, album, readFiles = false)
             }
         }
         val (kept, capped) = ArtistTracks.limit(all)
         // Each entry's place is its position in this queue (Maniac Mode's order).
-        return Result.success(kept.mapIndexed { i, m -> Media(m.track, m.item, m.queueTrack, i) } to capped)
+        return Result.success(withFileInfo(kept).mapIndexed { i, m -> Media(m.track, m.item, m.queueTrack, i) } to capped)
+    }
+
+    /** The same media with each downloaded file's sample rate and bit depth, read in [fileInfoContext]. */
+    private suspend fun withFileInfo(media: List<Media>): List<Media> {
+        if (media.none { it.item.url.startsWith(FILE_SCHEME) }) return media
+        return withContext(fileInfoContext) {
+            media.map { m ->
+                if (!m.item.url.startsWith(FILE_SCHEME)) m
+                else Media(m.track.withFileInfo(m.item.url.removePrefix(FILE_SCHEME)), m.item, m.queueTrack, m.place)
+            }
+        }
     }
 
     private fun idsOf(album: JellyfinAlbum) = AlbumIds((album.allDiscs.map { it.id } + album.id).toSet(), album.allDiscs.map { it.id })
@@ -673,12 +692,12 @@ class PlayerController(
      * album played from elsewhere), else the stream: the server's file, or AAC
      * at the cap on mobile data.
      */
-    private fun streamMedia(tracks: List<JellyfinTrack>, album: JellyfinAlbum): List<Media> {
+    private fun streamMedia(tracks: List<JellyfinTrack>, album: JellyfinAlbum, readFiles: Boolean = true): List<Media> {
         val cap = cap()
         val local = downloads()?.playlists?.resolver("", anywhere = true) ?: { null }
         return tracks.mapIndexed { i, track ->
             val described = PlaybackTrack.from(track, album, i)
-            val (pt, item) = local(track.id)?.let { localEntry(described, it, track) } ?: streamEntry(track, described, cap)
+            val (pt, item) = local(track.id)?.let { localEntry(described, it, track, readFiles) } ?: streamEntry(track, described, cap)
             Media(pt, item, QueueTrack.from(track, album, i), i)
         }
     }
@@ -699,9 +718,10 @@ class PlayerController(
         }
     }
 
-    private fun localMedia(discs: List<DownloadedAlbum>, album: JellyfinAlbum): List<Media> =
+    /** `readFiles` false: without the files' sample rate and bit depth (the caller reads them, see [withFileInfo]). */
+    private fun localMedia(discs: List<DownloadedAlbum>, album: JellyfinAlbum, readFiles: Boolean = true): List<Media> =
         discs.flatMap { disc -> disc.tracks.map { disc to it } }.mapIndexed { i, (disc, track) ->
-            val (pt, item) = localEntry(disc, track, album)
+            val (pt, item) = localEntry(disc, track, album, readFiles)
             Media(pt, item, QueueTrack.from(pt, null), i)
         }
 
@@ -780,7 +800,7 @@ class PlayerController(
         }
     }
 
-    private fun localEntry(disc: DownloadedAlbum, track: ManifestTrack, album: JellyfinAlbum): Pair<PlaybackTrack, EngineItem> {
+    private fun localEntry(disc: DownloadedAlbum, track: ManifestTrack, album: JellyfinAlbum, readFile: Boolean = true): Pair<PlaybackTrack, EngineItem> {
         // The track's own picture, else the cover; neither saved: the server's, as when streaming.
         val art = listOf(disc.artPath(track), disc.coverPath).firstOrNull { LocalFiles.exists(it) }
         val pt = PlaybackTrack(
@@ -796,7 +816,7 @@ class PlayerController(
             qualityLabel = PlaybackTrack.downloadedLabel(track.qualityLabel),
             artItemId = if (track.hasOwnArt) track.trackId else album.id,
             localArtPath = art,
-        ).withFileInfo(disc.trackPath(track))
+        ).let { if (readFile) it.withFileInfo(disc.trackPath(track)) else it }
         val item = EngineItem(
             id = pt.id,
             url = fileUri(disc.trackPath(track)),
@@ -817,12 +837,12 @@ class PlayerController(
     private inline fun castable(make: () -> String): String? = if (engine.cast != null) make() else null
 
     /** A song played from a file on this device (a playlist's own download or a downloaded album's). */
-    private fun localEntry(described: PlaybackTrack, file: LocalPlaylistTrack, track: JellyfinTrack): Pair<PlaybackTrack, EngineItem> {
+    private fun localEntry(described: PlaybackTrack, file: LocalPlaylistTrack, track: JellyfinTrack, readFile: Boolean = true): Pair<PlaybackTrack, EngineItem> {
         val pt = described.copy(
             qualityLabel = PlaybackTrack.downloadedLabel(file.qualityLabel ?: described.qualityLabel),
             normalizationGain = file.normalizationGain ?: described.normalizationGain,
             localArtPath = file.artPath,
-        ).withFileInfo(file.path)
+        ).let { if (readFile) it.withFileInfo(file.path) else it }
         val item = EngineItem(
             id = pt.id,
             url = fileUri(file.path),
@@ -1377,7 +1397,9 @@ class PlayerController(
 }
 
 /** A local file as a `file://` URI (download file names keep to letters, digits, spaces and `-_.`). */
-internal fun fileUri(path: String): String = "file://$path"
+private const val FILE_SCHEME = "file://"
+
+internal fun fileUri(path: String): String = "$FILE_SCHEME$path"
 
 /**
  * A downloaded track's sample rate and bit depth from its file (downloads
