@@ -60,6 +60,17 @@ import gg.dekiru.musicplayer.ui.tetsubiType
 /** The info pane's width on a two-pane page. */
 val InfoPaneWidth = 320.dp
 
+/**
+ * The info pane's width (dp) for a page of this size, as iOS `DetailLayout.infoPaneWidth`: at least
+ * [InfoPaneWidth]; in a big window 28% of the page up to 640, and no more than half the page's
+ * height, so the title and buttons under the cover stay in view. The list takes all the room beside it.
+ */
+fun detailInfoPaneWidth(paneWidth: Float, paneHeight: Float): Float {
+    var width = minOf(paneWidth * 0.28f, 640f)
+    if (paneHeight > 0f) width = minOf(width, paneHeight * 0.5f)
+    return maxOf(InfoPaneWidth.value, kotlin.math.floor(width))
+}
+
 /** A Medium window gets two panes once the page itself is this wide. */
 private val TwoPaneFromWidth = 900.dp
 
@@ -92,10 +103,11 @@ fun DetailPage(
     BoxWithConstraints(modifier.fillMaxSize().underPageHeader()) {
         val twoPane = windowClass == WindowClass.Expanded || (windowClass == WindowClass.Medium && maxWidth >= TwoPaneFromWidth)
         if (twoPane) {
-            val metrics = DetailMetrics(true, InfoPaneWidth)
+            val infoWidth = detailInfoPaneWidth(maxWidth.value, (maxHeight - header).value).dp
+            val metrics = DetailMetrics(true, infoWidth)
             Row(Modifier.fillMaxSize()) {
                 Column(
-                    Modifier.width(InfoPaneWidth + margin).fillMaxHeight().verticalScroll(rememberScrollState())
+                    Modifier.width(infoWidth + margin).fillMaxHeight().verticalScroll(rememberScrollState())
                         .padding(start = margin, top = header + 8.dp, bottom = bottom + 32.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
@@ -113,7 +125,8 @@ fun DetailPage(
             val metrics = DetailMetrics(false, art)
             LazyColumn(
                 state = state,
-                contentPadding = PaddingValues(top = header, bottom = bottom + 32.dp),
+                // As the two panes: the art keeps clear of the pinned bar's edge.
+                contentPadding = PaddingValues(top = header + 8.dp, bottom = bottom + 32.dp),
                 modifier = listModifier.fillMaxSize(),
             ) {
                 item(key = "detail-info") {
