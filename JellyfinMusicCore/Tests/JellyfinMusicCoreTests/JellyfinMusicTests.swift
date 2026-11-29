@@ -68,7 +68,8 @@ final class DateFilterHelperTests: XCTestCase {
         let today = Date()
         let cal = Calendar.current
         let comps = cal.dateComponents([.year, .month, .day], from: today)
-        guard let release = cal.date(from: DateComponents(
+        // A release date is midnight UTC on its day, whatever the time zone here.
+        guard let release = DateFilterHelper.releaseCalendar.date(from: DateComponents(
                 year: comps.year.map { $0 - 5 },
                 month: comps.month,
                 day: comps.day
@@ -111,14 +112,14 @@ final class JellyfinAlbumTests: XCTestCase {
     /// still yield Oct 31 so "On This Day" can match.
     func testReleaseDateParsesFractionalISOString() {
         let album = makeAlbum(premiereDate: "1994-10-31T00:00:00.0000000Z", productionYear: 1994)
-        let md = Calendar.current.dateComponents([.month, .day], from: album.releaseDate ?? Date(timeIntervalSince1970: 0))
+        let md = DateFilterHelper.releaseCalendar.dateComponents([.month, .day], from: album.releaseDate ?? Date(timeIntervalSince1970: 0))
         XCTAssertEqual(md.month, 10)
         XCTAssertEqual(md.day, 31)
     }
 
     func testReleaseDateYearFallsBackToJanOne() {
         let album = makeAlbum(premiereDate: nil, productionYear: 2019)
-        let comps = Calendar.current.dateComponents([.year, .month, .day], from: album.releaseDate ?? Date(timeIntervalSince1970: 0))
+        let comps = DateFilterHelper.releaseCalendar.dateComponents([.year, .month, .day], from: album.releaseDate ?? Date(timeIntervalSince1970: 0))
         XCTAssertEqual(comps.year, 2019)
         XCTAssertEqual(comps.month, 1)
         XCTAssertEqual(comps.day, 1)

@@ -35,4 +35,23 @@ final class OnThisDayMatchTests: XCTestCase {
         XCTAssertEqual(DateFilterHelper.onThisDayMatches(albums, today: tenth, calendar: phone).map(\.album.id), ["tenth"])
         XCTAssertEqual(DateFilterHelper.onThisDayMatches(albums, today: ninth, calendar: phone).map(\.album.id), ["ninth"])
     }
+
+    /// An album with only a year counts as released on 1 January, at midnight UTC like any other release date.
+    /// Wherever the phone is, it must match 1 January with the right number of years, and not 31 December.
+    func testYearOnlyAlbumMatchesFirstOfJanuaryAheadOfAndBehindUTC() {
+        let yearOnly = JellyfinAlbum(id: "yearOnly", name: "yearOnly", serverId: nil, premiereDate: nil,
+                                     productionYear: 2008, albumArtists: nil, album: nil, imageTags: nil,
+                                     runTimeTicks: nil, type: "MusicAlbum", userData: nil)
+        XCTAssertEqual(yearOnly.releaseDate, Date(timeIntervalSince1970: 1_199_145_600))   // 2008-01-01T00:00:00Z
+        for zone in ["Asia/Tokyo", "America/Los_Angeles"] {
+            var phone = Calendar(identifier: .gregorian)
+            phone.timeZone = TimeZone(identifier: zone)!
+            let newYear = phone.date(from: DateComponents(year: 2026, month: 1, day: 1, hour: 12))!
+            let newYearsEve = phone.date(from: DateComponents(year: 2026, month: 12, day: 31, hour: 12))!
+            let matches = DateFilterHelper.onThisDayMatches([yearOnly], today: newYear, calendar: phone)
+            XCTAssertEqual(matches.map(\.album.id), ["yearOnly"], zone)
+            XCTAssertEqual(matches.map(\.yearsAgo), [18], zone)
+            XCTAssertTrue(DateFilterHelper.onThisDayMatches([yearOnly], today: newYearsEve, calendar: phone).isEmpty, zone)
+        }
+    }
 }

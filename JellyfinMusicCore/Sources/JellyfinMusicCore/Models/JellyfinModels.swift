@@ -95,12 +95,13 @@ public struct JellyfinAlbum: Decodable, Identifiable, Sendable, Hashable {
         }
         // No PremiereDate: use production year as Jan 1. "On This Day" will
         // match only Jan 1 then, but at least incomplete metadata still works.
+        // Midnight UTC like a parsed PremiereDate, as release dates are read in UTC.
         guard let year = productionYear else { return nil }
         var comps = DateComponents()
         comps.year = year
         comps.month = 1
         comps.day = 1
-        return Calendar.current.date(from: comps)
+        return DateFilterHelper.releaseCalendar.date(from: comps)
     }
 
     /// Duration in seconds derived from `runTimeTicks`.
