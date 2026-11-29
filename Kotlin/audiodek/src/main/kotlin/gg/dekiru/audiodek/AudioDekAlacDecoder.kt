@@ -70,9 +70,13 @@ class AudioDekAlacConfig(
             throw AudioDekAlacException("ALAC bit depth $bitDepth is not supported")
         }
         if (channels !in 1..8) throw AudioDekAlacException("ALAC channel count $channels is not supported")
-        if (kb !in 1..31) throw AudioDekAlacException("ALAC cookie has an invalid history limit ($kb)")
-        if (mb > 0xFFFF || pb == 0) throw AudioDekAlacException("ALAC cookie has invalid rice parameters")
+        // kb and pb may be 0: a file of uncompressed frames only (ffmpeg -compression_level 0) has no
+        // rice parameters. A compressed frame in such a file is refused when it is met ([hasRiceParameters]).
+        if (kb > 31) throw AudioDekAlacException("ALAC cookie has an invalid history limit ($kb)")
     }
+
+    /** Whether compressed frames can be decoded: the cookie has the rice parameters they need. */
+    val hasRiceParameters: Boolean get() = kb in 1..31 && pb != 0
 
     /** Equal cookies (same stream parameters), for deciding whether a decoder can be reused. */
     fun sameAs(other: AudioDekAlacConfig): Boolean =
@@ -209,6 +213,7 @@ class AudioDekAlacDecoder(val config: AudioDekAlacConfig) {
         var mixRes = 0
         var shift = 0
         if (escape == 0) {
+            if (!config.hasRiceParameters) throw AudioDekAlacException("ALAC frame is compressed but the cookie has no rice parameters")
             val chanBits = bitDepth - bytesShifted * 8 + (if (stereo) 1 else 0)
             // Mono elements carry the two mix fields too (always 0); only stereo uses them.
             mixBits = bits(8)

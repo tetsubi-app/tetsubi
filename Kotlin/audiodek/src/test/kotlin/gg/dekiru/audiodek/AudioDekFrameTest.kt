@@ -217,8 +217,31 @@ class AudioDekFrameTest {
         assertFailsWith<AudioDekAlacException> { AudioDekAlacConfig.parse(cookie(16, 0)) }
         assertFailsWith<AudioDekAlacException> { AudioDekAlacConfig.parse(cookie(16, 2, frameLength = 0)) }
         assertFailsWith<AudioDekAlacException> { AudioDekAlacConfig.parse(cookie(16, 2, frameLength = 1 shl 20)) }
-        assertFailsWith<AudioDekAlacException> { AudioDekAlacConfig.parse(cookie(16, 2, kb = 0)) }
-        assertFailsWith<AudioDekAlacException> { AudioDekAlacConfig.parse(cookie(16, 2, pb = 0)) }
+        assertFailsWith<AudioDekAlacException> { AudioDekAlacConfig.parse(cookie(16, 2, kb = 32)) }
+    }
+
+    @Test
+    fun aCookieWithoutRiceParametersDecodesUncompressedFramesOnly() {
+        // What `ffmpeg -compression_level 0` writes: pb, mb and kb all 0, every frame uncompressed.
+        val hex = "00001000001000000002000000004004001588800000ac44"
+        val config = AudioDekAlacConfig.parse(ByteArray(24) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() })
+        assertEquals(false, config.hasRiceParameters)
+        assertEquals(true, AudioDekAlacConfig.parse(cookie(16, 2)).hasRiceParameters)
+        val dec = AudioDekAlacDecoder(config)
+        val out = IntArray(dec.maxSamples)
+        val raw = BitWriter()
+        raw.put(1, 3); raw.put(0, 4); raw.put(0, 12); raw.put(8 or 1, 4); raw.put(0, 16); raw.put(2, 16)
+        for (v in intArrayOf(1, 5, -2, 6)) raw.put(v and 0xFFFF, 16)
+        raw.put(7, 3)
+        val frame = raw.toBytes()
+        assertEquals(2, dec.decode(frame, 0, frame.size, out))
+        assertContentEquals(intArrayOf(1, 5, -2, 6), out.copyOf(4))
+        // A compressed frame needs the parameters the cookie lacks: refused, not decoded to noise.
+        for (zeroed in listOf(cookie(16, 1, 64, kb = 0), cookie(16, 1, 64, pb = 0))) {
+            val mono = AudioDekAlacDecoder(AudioDekAlacConfig.parse(zeroed))
+            val compressed = mono(residuals, 0, 0)
+            assertFailsWith<AudioDekAlacException> { mono.decode(compressed, 0, compressed.size, IntArray(64)) }
+        }
     }
 
     @Test

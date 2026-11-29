@@ -23,6 +23,8 @@ val frames = decoder.decode(sample, 0, sample.size, pcm) // one MP4 sample -> in
   values), channels in ALAC's order. `AudioDekChannels.toWave` reorders to WAVE order (what Android expects; it equals FFmpeg's decoder output for every count 1..8). `AudioDekChannels.layout(n)` names the ALAC order and the Android speaker mask for each count (4 channels = `CHANNEL_OUT_SURROUND`, not quad), which the Media3 renderer sets as `Format.channelMask`.
 - Corrupt, truncated or unsupported input throws `AudioDekAlacException`, nothing else. The decoder can
   be used again after an error. Not thread safe; no allocation per sample.
+- A cookie with no rice parameters (`pb`, `mb`, `kb` all 0: what `ffmpeg -compression_level 0` writes, every frame
+  uncompressed) is accepted; a compressed frame in such a stream is refused (`AudioDekAlacConfig.hasRiceParameters`).
 - Not supported: channel coupling elements (CCE) and program config elements (PCE), which ALAC files do not use.
 
 ## What is claimed: bit-exact decode
