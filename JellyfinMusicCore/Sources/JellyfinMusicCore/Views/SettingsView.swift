@@ -136,13 +136,13 @@ public struct SettingsView: View {
                                 }
                             }
                             .padding(.leading, windowClass.pageMargin)
-                            .padding(.top, Spacing.s)
+                            .padding(.top, windowClass.underHeaderGap)
                         }
                         .frame(width: SettingsCategory.listWidth + windowClass.pageMargin)
                         ScrollView {
                             VStack(alignment: .leading, spacing: Spacing.l) { content(selected, split: true) }
                                 .frame(maxWidth: SettingsCategory.detailMaxWidth, alignment: .leading)
-                                .padding(.top, Spacing.s)
+                                .padding(.top, windowClass.underHeaderGap)
                                 .padding(.bottom, Spacing.xxl)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
@@ -153,7 +153,7 @@ public struct SettingsView: View {
                         VStack(alignment: .leading, spacing: Spacing.l) {
                             ForEach(available) { content($0, split: false) }
                         }
-                        .padding(.top, Spacing.s)
+                        .padding(.top, windowClass.underHeaderGap)
                         .padding(.bottom, Spacing.xxl)
                     }
                 }

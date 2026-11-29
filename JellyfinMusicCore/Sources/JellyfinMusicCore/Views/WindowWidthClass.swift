@@ -38,6 +38,14 @@ public enum WindowWidthClass: Int, Comparable, Sendable {
         }
     }
 
+    /// Space between a page's pinned header and the first thing under it
+    /// (a cover, a settings group, a shelf's title): 8 on compact, 16 wider,
+    /// growing with the Mac's type scale. A fixed 8 looked like nothing under
+    /// the enlarged type of a big window.
+    public var underHeaderGap: CGFloat {
+        (self == .compact ? Spacing.s : Spacing.l).scaled
+    }
+
     /// Space between cards and columns: 12, 16, 20.
     public var gutter: CGFloat {
         switch self {

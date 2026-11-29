@@ -309,7 +309,7 @@ private struct HomeSectionSpacing: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .padding(.top, (windowClass == .compact ? Spacing.s : Spacing.l).scaled)
+            .padding(.top, windowClass.underHeaderGap)
             .padding(.bottom, Spacing.xs.scaled)
     }
 }

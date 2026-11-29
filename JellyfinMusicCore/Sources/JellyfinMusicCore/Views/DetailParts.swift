@@ -97,13 +97,13 @@ struct DetailPage<Info: View, ListContent: View, After: View>: View {
                         }
                         .frame(width: infoWidth, alignment: .leading)
                         .padding(.leading, margin)
-                        .padding(.top, Spacing.s)
+                        .padding(.top, windowClass.underHeaderGap)
                         .padding(.bottom, Spacing.xxl)
                     }
                     .frame(width: infoWidth + margin)
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) { list(metrics) }
-                            .padding(.top, Spacing.s)
+                            .padding(.top, windowClass.underHeaderGap)
                             .padding(.bottom, Spacing.xxl)
                     }
                     .frame(maxWidth: .infinity)
@@ -123,7 +123,7 @@ struct DetailPage<Info: View, ListContent: View, After: View>: View {
                             .padding(.vertical, Spacing.l)
                     }
                     // As the two panes: the art keeps clear of the pinned bar's edge.
-                    .padding(.top, Spacing.s)
+                    .padding(.top, windowClass.underHeaderGap)
                     .padding(.bottom, Spacing.xxl)
                 }
             }

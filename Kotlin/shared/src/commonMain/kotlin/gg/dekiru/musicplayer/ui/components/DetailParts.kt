@@ -100,6 +100,8 @@ fun DetailPage(
     val margin = windowClass.pageMargin
     val bottom = rememberBottomInset()
     val header = pageHeaderInset()
+    // Between the pinned header and the cover or the first row: 8 on Compact, 16 wider (as iOS `underHeaderGap`).
+    val underHeader = if (windowClass == WindowClass.Compact) 8.dp else 16.dp
     BoxWithConstraints(modifier.fillMaxSize().underPageHeader()) {
         val twoPane = windowClass == WindowClass.Expanded || (windowClass == WindowClass.Medium && maxWidth >= TwoPaneFromWidth)
         if (twoPane) {
@@ -108,7 +110,7 @@ fun DetailPage(
             Row(Modifier.fillMaxSize()) {
                 Column(
                     Modifier.width(infoWidth + margin).fillMaxHeight().verticalScroll(rememberScrollState())
-                        .padding(start = margin, top = header + 8.dp, bottom = bottom + 32.dp),
+                        .padding(start = margin, top = header + underHeader, bottom = bottom + 32.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     info(metrics)
@@ -116,7 +118,7 @@ fun DetailPage(
                 }
                 LazyColumn(
                     state = state,
-                    contentPadding = PaddingValues(top = header + 8.dp, bottom = bottom + 32.dp),
+                    contentPadding = PaddingValues(top = header + underHeader, bottom = bottom + 32.dp),
                     modifier = listModifier.weight(1f).fillMaxHeight(),
                 ) { list(metrics) }
             }
@@ -126,7 +128,7 @@ fun DetailPage(
             LazyColumn(
                 state = state,
                 // As the two panes: the art keeps clear of the pinned bar's edge.
-                contentPadding = PaddingValues(top = header + 8.dp, bottom = bottom + 32.dp),
+                contentPadding = PaddingValues(top = header + underHeader, bottom = bottom + 32.dp),
                 modifier = listModifier.fillMaxSize(),
             ) {
                 item(key = "detail-info") {
