@@ -361,19 +361,25 @@ public struct NowPlayingView: View {
     /// The accent for progress, active toggle icons and the artist link: the art's colour, or brand blue.
     private var accent: Color { NowPlayingAccent.resolve(artAccent) }
 
-    /// Works out `artAccent` from the current album's art (already cached
-    /// by the artwork view, so normally no extra download).
+    /// Works out `artAccent` from the current album's art (the mini player's
+    /// picture, so normally no extra download).
     private func loadArtAccent() async {
         let accent = await Self.artAccent(for: manager)
         guard !Task.isCancelled else { return }
         withAnimation(.easeInOut(duration: 0.3)) { artAccent = accent }
     }
 
+    /// The size the mini players ask for their picture at. The accent is
+    /// worked out from the same one (it is sampled far smaller anyway), so it
+    /// is already cached: a size of its own (it was 600) meant a second
+    /// download per cover.
+    static let miniArtSize = 100
+
     /// The key colour of the playing track's art (nil if it has none): the
     /// progress line and active buttons here, and the mini player's line.
     static func artAccent(for manager: PlayerManager) async -> Color? {
         guard let track = manager.currentTrack,
-              let request = manager.artRequest(for: track, size: 600),
+              let request = manager.artRequest(for: track, size: miniArtSize),
               let image = await ImageCache.load(request) else { return nil }
         let rgb = await Task.detached(priority: .utility) { ArtPalette.accentColor(of: image) }.value
         return rgb.map { Color(.sRGB, red: $0.red, green: $0.green, blue: $0.blue) }

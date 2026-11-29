@@ -27,7 +27,7 @@ public struct DockedMiniPlayer: View {
                 HStack(spacing: Spacing.m) {
                     Button { manager.isNowPlayingPresented = true } label: {
                         HStack(spacing: Spacing.m) {
-                            AlbumArtView(request: manager.artRequest(for: track, size: 100),
+                            AlbumArtView(request: manager.artRequest(for: track, size: NowPlayingView.miniArtSize),
                                          size: 44.scaled, cornerRadius: Radii.thumb)
                             VStack(alignment: .leading, spacing: 0) {
                                 Text(track.title)

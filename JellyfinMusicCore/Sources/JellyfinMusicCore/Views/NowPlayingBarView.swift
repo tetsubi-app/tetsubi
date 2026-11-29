@@ -49,7 +49,7 @@ public struct NowPlayingBarView: View {
                     Button { manager.isNowPlayingPresented = true } label: {
                         HStack(spacing: 12.scaled) {
                             AlbumArtView(
-                            request: manager.artRequest(for: track, size: 100),
+                            request: manager.artRequest(for: track, size: NowPlayingView.miniArtSize),
                             size: 36.scaled, cornerRadius: 6.scaled
                         )
 
