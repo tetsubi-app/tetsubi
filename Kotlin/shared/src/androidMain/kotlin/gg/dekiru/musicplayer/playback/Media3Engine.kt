@@ -147,8 +147,9 @@ class Media3Engine(private val context: Context) : PlayerEngine {
 
     /**
      * ALAC plays as the original file on every device: audioDEK, the app's own
-     * decoder ([AudioDekAudioRenderer]), decodes it. Only after a decode error
-     * ([alacFailed], saved for this build) does ALAC go converted again.
+     * decoder ([AudioDekAudioRenderer]), decodes it. A track that fails plays
+     * converted; only after the decoder has failed on several tracks in a row
+     * ([AlacDirectFailure], saved for this build) does all ALAC go converted.
      */
     override val directPlayFormats: Set<AudioFormat>
         get() = DirectPlayCapabilities.forDevice(alacFailure)
@@ -156,10 +157,10 @@ class Media3Engine(private val context: Context) : PlayerEngine {
     /** Files already downloaded stay valid (ALAC .m4a included) whatever the failure flag says. */
     override val storedPlayFormats: Set<AudioFormat> = DirectPlayCapabilities.android
 
-    /** Saved between launches: after one failed direct ALAC decode this build never tries again on this device. */
+    /** Saved between launches once direct ALAC has been given up on this build ([AlacDirectFailure]). */
     private val alacFailure = AlacDirectFailure(AndroidPreferences(context), AppVersion.BUILD)
 
-    /** An ALAC file played as it is failed to decode on this device (now, or earlier on this build): ALAC goes converted. */
+    /** Direct ALAC has been given up on this build (now, or in an earlier run): ALAC goes converted. */
     private var alacFailed = alacFailure.failed
 
     override val planNote: String get() = "alacDecoder=audioDEK alacFailed=$alacFailed"
@@ -416,6 +417,12 @@ class Media3Engine(private val context: Context) : PlayerEngine {
         }
     }
 
+    /** The playing item is making a sound: if it is a direct ALAC track, the decoder works here ([AlacDirectFailure]). */
+    private fun noteSounding() {
+        // Only a direct ALAC item has a converted stream to fall back to.
+        if (queueItems.getOrNull(player.currentMediaItemIndex)?.directFallbackUrl != null) alacFailure.played()
+    }
+
     /** Passes one player's events on to [listener] while it's the active one. */
     private inner class Events(private val source: Player) : Player.Listener {
         private val isActive get() = source === active
@@ -427,6 +434,7 @@ class Media3Engine(private val context: Context) : PlayerEngine {
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
             // A gapless join goes on playing, and no "playing" event follows to say so.
             hadPlayed = source === player && StreamStall.soundingAfterTransition(automatic, player.isPlaying)
+            if (hadPlayed) noteSounding()
             restoreOtherTracks()
             // Skips and seeks are logged where they're asked for (seekWithin).
             if (automatic && source === player) beginStart(StreamStartLog.Reason.NEXT, alreadyPlaying = player.isPlaying)
@@ -442,6 +450,7 @@ class Media3Engine(private val context: Context) : PlayerEngine {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             if (!isActive) return
             if (isPlaying) hadPlayed = true
+            if (isPlaying && source === player) noteSounding()
             updateStarting()
             // Getting a dropped stream back: still playing as far as the app knows.
             if (!isPlaying && source === player && reconnect.active && player.playWhenReady) return
@@ -536,8 +545,10 @@ class Media3Engine(private val context: Context) : PlayerEngine {
         causes.filterIsInstance<android.media.MediaCodec.CodecException>().firstOrNull()?.let { ce ->
             logLine("Tetsubi", "codec exception: code=${ce.errorCode} recoverable=${ce.isRecoverable} transient=${ce.isTransient} info=${ce.diagnosticInfo}")
         }
-        alacFailed = true
-        runCatching { alacFailure.record() }
+        // One track failing is that file; only the decoder failing on several in a row turns direct ALAC off.
+        if (error.errorCode in DirectPlayFallback.DECODER_ERROR_CODES) {
+            alacFailed = runCatching { alacFailure.decoderFailed(item.id) }.getOrDefault(alacFailed)
+        }
         queueItems[index] = fallback
         restarting = true
         try {

@@ -24,19 +24,39 @@ object DirectPlayCapabilities {
 }
 
 /**
- * Direct ALAC still switches itself off after a genuine decode error: audioDEK throws on a corrupt
- * frame (ERROR_CODE_DECODING_FAILED). After one such failure the app stops trying direct ALAC on this
- * device (every later ALAC track is converted from the start, no wasted start each session) until the
- * app's build changes. Saved as `playback.alacDirectFailed=<build number>`.
+ * Direct ALAC switches itself off only when the decoder looks broken here, not for one bad file.
+ * audioDEK is the same on every device, so a failed decode is nearly always the file (a corrupt
+ * frame, a cookie it cannot use): that track plays converted ([DirectPlayFallback]) and nothing else
+ * changes. Only when the decoder fails on [GIVE_UP_AFTER] different tracks with no direct ALAC track
+ * sounding in between does the app stop trying direct ALAC (every later ALAC track is converted
+ * from the start, no wasted start each time) until the app's build changes. Saved as
+ * `playback.alacDirectFailed=<build number>`. Until audioDEK, when a device's own decoder did the
+ * work, one failure was enough: there it meant the device.
  */
 class AlacDirectFailure(private val preferences: Preferences, private val build: Int) {
-    /** A direct ALAC stream failed to decode on this build. */
+    /** Direct ALAC has been given up on this build. */
     val failed: Boolean get() = preferences.getString(KEY) == build.toString()
+
+    /** The tracks the decoder failed on since a direct ALAC track last sounded (kept for this run only). */
+    private val failedItems = mutableSetOf<String>()
+
+    /** The decoder failed on a direct ALAC track. Returns [failed]: true once it has given up. */
+    fun decoderFailed(itemId: String): Boolean {
+        failedItems += itemId
+        if (failedItems.size >= GIVE_UP_AFTER) record()
+        return failed
+    }
+
+    /** A direct ALAC track made a sound: the decoder works here, so earlier failures were those files. */
+    fun played() = failedItems.clear()
 
     fun record() = preferences.putString(KEY, build.toString())
 
     companion object {
         const val KEY = "playback.alacDirectFailed"
+
+        /** This many different tracks failing in a row is the decoder, not the files. */
+        const val GIVE_UP_AFTER = 3
     }
 }
 
@@ -55,6 +75,13 @@ object DirectPlayFallback {
      * errors (2xxx) are not here: a dropped direct stream resumes by byte range.
      */
     val DECODE_ERROR_CODES: Set<Int> = setOf(3001, 3003, 4001, 4002, 4003, 4004, 4005)
+
+    /**
+     * Those of them that are the decoder's (4001-4005), which count towards giving up direct ALAC
+     * ([AlacDirectFailure]). A container error is not: it is also what a response that is no audio
+     * at all gives (a Wi-Fi sign-in page), and says nothing about the decoder.
+     */
+    val DECODER_ERROR_CODES: Set<Int> = setOf(4001, 4002, 4003, 4004, 4005)
 
     /** Whether `item`'s failure should be answered by playing its converted stream (never while casting: the receiver has its own stream). */
     fun shouldFallBack(errorCode: Int, item: EngineItem?, casting: Boolean): Boolean =

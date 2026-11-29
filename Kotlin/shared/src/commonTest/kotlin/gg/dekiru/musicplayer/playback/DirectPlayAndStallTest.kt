@@ -43,7 +43,37 @@ class DirectPlayAndStallTest {
     }
 
     @Test
-    fun oneFailedDirectAlacDecodeIsRememberedForThisBuildOnly() {
+    fun oneBadFileDoesNotTurnDirectAlacOff() {
+        val prefs = InMemoryPreferences()
+        val failure = AlacDirectFailure(prefs, build = 7)
+        // The same track failing again and again is still one file.
+        repeat(5) { assertFalse(failure.decoderFailed("a")) }
+        assertFalse(failure.decoderFailed("b"))
+        // A direct ALAC track sounding in between shows the decoder works: the count starts again.
+        failure.played()
+        assertFalse(failure.decoderFailed("c"))
+        assertFalse(failure.decoderFailed("d"))
+        assertEquals(withAlac, DirectPlayCapabilities.forDevice(failure))
+        assertEquals(null, prefs.getString("playback.alacDirectFailed"))
+        // A third different track in a row with nothing playing: that is the decoder.
+        assertTrue(failure.decoderFailed("e"))
+        assertEquals(withoutAlac, DirectPlayCapabilities.forDevice(failure))
+        assertEquals("7", prefs.getString("playback.alacDirectFailed"))
+    }
+
+    @Test
+    fun containerErrorsFallBackButDoNotCountAgainstTheDecoder() {
+        // A response that is no audio at all (a Wi-Fi sign-in page) gives a container error.
+        for (code in listOf(3001, 3003)) {
+            assertTrue(code in DirectPlayFallback.DECODE_ERROR_CODES)
+            assertFalse(code in DirectPlayFallback.DECODER_ERROR_CODES)
+        }
+        assertTrue(DirectPlayFallback.DECODE_ERROR_CODES.containsAll(DirectPlayFallback.DECODER_ERROR_CODES))
+        assertEquals(setOf(4001, 4002, 4003, 4004, 4005), DirectPlayFallback.DECODER_ERROR_CODES)
+    }
+
+    @Test
+    fun givingUpDirectAlacIsRememberedForThisBuildOnly() {
         val prefs = InMemoryPreferences()
         val first = AlacDirectFailure(prefs, build = 7)
         assertEquals(withAlac, DirectPlayCapabilities.forDevice(first))
