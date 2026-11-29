@@ -39,7 +39,6 @@ final class WindowWidthClassMetricsTests: XCTestCase {
         XCTAssertEqual(WindowWidthClass.compact.miniPlayerHeight, 64)
         XCTAssertEqual(WindowWidthClass.medium.miniPlayerHeight, 72)
         XCTAssertEqual(WindowWidthClass.expanded.miniPlayerHeight, 72)
-        XCTAssertEqual(WindowWidthClass.maxContentWidth, 1600)
         XCTAssertTrue(WindowWidthClass.medium.isWide)
         XCTAssertFalse(WindowWidthClass.compact.isWide)
     }

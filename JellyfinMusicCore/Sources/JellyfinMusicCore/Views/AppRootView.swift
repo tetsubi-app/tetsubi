@@ -244,14 +244,12 @@ public struct AppRootView: View {
         #endif
     }
 
-    /// A tab's navigation stack, centred and limited to 1600 pt on the Mac and iPad.
+    /// A tab's navigation stack. It fills the room beside the navigation
+    /// whatever the window's width: grids and shelves take more columns, and
+    /// the panes that are lists of text keep to a readable width themselves.
     @ViewBuilder
     private func tabContent(_ tab: AppTab, activeAPI: JellyfinAPI) -> some View {
-        if usesSidebarShell {
-            tabStack(tab, activeAPI: activeAPI).tetsubiMaxContentWidth()
-        } else {
-            tabStack(tab, activeAPI: activeAPI)
-        }
+        tabStack(tab, activeAPI: activeAPI)
     }
 
     @ViewBuilder

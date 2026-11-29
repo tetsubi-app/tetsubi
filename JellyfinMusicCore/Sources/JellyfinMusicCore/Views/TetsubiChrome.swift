@@ -241,9 +241,6 @@ public struct HeaderedPage<Header: View, Content: View>: View {
     private let header: Header
     private let content: Content
 
-    @Environment(\.windowWidthClass) private var windowClass
-    @Environment(\.windowWidth) private var windowWidth
-
     public init(@ViewBuilder header: () -> Header, @ViewBuilder content: () -> Content) {
         self.header = header()
         self.content = content()
@@ -262,22 +259,9 @@ public struct HeaderedPage<Header: View, Content: View>: View {
                         // (and to the screen's sides on an iPhone on its side).
                         Rectangle().fill(.ultraThinMaterial)
                             .overlay(alignment: .bottom) { Hairline() }
-                            .padding(.horizontal, -barOverflow)
                             .ignoresSafeArea()
                     }
             }
-    }
-
-    /// The Mac's very wide windows: the bar spans the column beside the
-    /// sidebar, not just the centred page (`MacShellLogic.headerBarOverflow`).
-    private var barOverflow: CGFloat {
-        #if os(macOS)
-        MacShellLogic.headerBarOverflow(
-            windowWidth: windowWidth,
-            navigationWidth: MacShellLogic.navigationWidth(for: windowClass).scaled)
-        #else
-        0
-        #endif
     }
 }
 

@@ -31,24 +31,6 @@ public enum MacShellLogic {
         }
     }
 
-    /// The width of what sits beside the tabs, before `UIScale`.
-    public static func navigationWidth(for windowClass: WindowWidthClass) -> CGFloat {
-        switch navigation(for: windowClass) {
-        case .bar: 0
-        case .rail: railWidth
-        case .sidebar: sidebarWidth
-        }
-    }
-
-    /// How far a page's header bar runs out past the page on each side. The
-    /// tabs' column fills the window beside the rail or sidebar, but a page
-    /// in it is centred and no wider than `maxContentWidth`; the bar still
-    /// spans the column. Nothing until the column is wider than a page.
-    public static func headerBarOverflow(windowWidth: CGFloat, navigationWidth: CGFloat,
-                                         maxContentWidth: CGFloat = WindowWidthClass.maxContentWidth) -> CGFloat {
-        max(0, (windowWidth - navigationWidth - maxContentWidth) / 2)
-    }
-
     /// The tabs to keep built: every tab that has been selected, and the one
     /// selected now. A tab is first built when it is first selected (so launch
     /// loads one page, not five) and then kept, with its pages, scroll

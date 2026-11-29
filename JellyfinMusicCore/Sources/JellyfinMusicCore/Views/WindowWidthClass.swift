@@ -14,8 +14,6 @@ public enum WindowWidthClass: Int, Comparable, Sendable {
 
     public static let mediumMinimum: CGFloat = 600
     public static let expandedMinimum: CGFloat = 1024
-    /// Content never grows wider than this; it is centred beyond it.
-    public static let maxContentWidth: CGFloat = 1600
 
     public static func of(width: CGFloat) -> WindowWidthClass {
         if width >= expandedMinimum { return .expanded }
@@ -71,11 +69,6 @@ public extension View {
     /// Page-margin and gutter helpers read from the environment.
     func pageMargins(_ edges: Edge.Set = .horizontal) -> some View {
         modifier(PageMarginModifier(edges: edges))
-    }
-
-    /// Centres this view and limits it to `WindowWidthClass.maxContentWidth`.
-    func tetsubiMaxContentWidth() -> some View {
-        frame(maxWidth: WindowWidthClass.maxContentWidth).frame(maxWidth: .infinity)
     }
 }
 
