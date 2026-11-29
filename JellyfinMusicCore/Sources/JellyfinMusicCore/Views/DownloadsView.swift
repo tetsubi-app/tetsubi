@@ -58,10 +58,14 @@ public struct DownloadsView: View {
             }
         }
         .ownsItsHeader()
-        .onAppear {
-            downloadManager?.refreshDownloaded()
-            downloadManager?.playlists.refresh()
-        }
+        .onAppear { readDisk() }
+        .onTabSelected { readDisk() }
+    }
+
+    /// Each time Downloads shows: what is on disk now.
+    private func readDisk() {
+        downloadManager?.refreshDownloaded()
+        downloadManager?.playlists.refresh()
     }
 
     /// Edit / Done.

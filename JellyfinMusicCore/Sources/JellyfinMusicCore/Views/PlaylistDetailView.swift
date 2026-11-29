@@ -501,6 +501,7 @@ public struct PlaylistDetailView: View {
         .task(id: NetworkMonitor.shared.isConnected) {
             viewModel.load()
         }
+        .onTabSelected { viewModel.load() }
         // And when songs were added to a playlist (it may be this one).
         .onChange(of: PlaylistEvents.shared.version) { _, _ in
             viewModel.load()

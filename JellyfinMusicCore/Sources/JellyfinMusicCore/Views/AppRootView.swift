@@ -86,18 +86,21 @@ public struct AppRootView: View {
     private func mainTabs(
         activeAPI: JellyfinAPI
     ) -> some View {
-        // Only this choice follows the window's width: everything below it
-        // (sheets, prompts, the sidebar's playlists) stays put across 600 pt.
-        // The Mac's two shells are different views, so the tabs' own state
-        // (scroll, search text, loaded pages) is still rebuilt there.
+        // The Mac has one shell at every width (`MacShell`), so nothing here
+        // or below it is rebuilt when the window is resized.
         Group {
-            if isMac && widthClass.usesTabBar {
-                compactTabs(activeAPI: activeAPI)
-            } else if usesSidebarShell, #available(iOS 18.0, macOS 15.0, *) {
+            #if os(macOS)
+            MacShell(selection: $selectedTab, paths: $paths, playlists: sidebarPlaylistItems,
+                     serverName: serverName, online: NetworkMonitor.shared.isConnected, player: player) { tab in
+                tabContent(tab, activeAPI: activeAPI)
+            }
+            #else
+            if usesSidebarShell, #available(iOS 18.0, *) {
                 sidebarTabs(activeAPI: activeAPI)
             } else {
                 phoneTabs(activeAPI: activeAPI)
             }
+            #endif
         }
         .tint(TetsubiColors.blue)
         .task(id: ObjectIdentifier(activeAPI)) { reloadSidebarPlaylists(activeAPI) }
@@ -139,24 +142,8 @@ public struct AppRootView: View {
         }
     }
 
-    private var isMac: Bool {
-        #if os(macOS)
-        true
-        #else
-        false
-        #endif
-    }
-
-    /// Mac, narrow window: no TabView (its native bar can't be hidden on the
-    /// Mac and collapses into an overflow menu), so the tab in front is shown
-    /// with `CompactTabBar` below it. Only that tab is built: a tab kept alive
-    /// out of sight would leak its toolbar (Search's field) into the others.
-    /// The selection and every tab's pushed pages live here, so they survive.
-    private func compactTabs(activeAPI: JellyfinAPI) -> some View {
-        tabContent(selectedTab, activeAPI: activeAPI)
-    }
-
-    /// iPhone (and macOS 14 / iOS 17): the native bottom `TabView`.
+    #if os(iOS)
+    /// iPhone (and iPad on iOS 17): the native bottom `TabView`.
     private func phoneTabs(activeAPI: JellyfinAPI) -> some View {
         TabView(selection: $selectedTab) {
             tabContent(.home, activeAPI: activeAPI)
@@ -172,12 +159,12 @@ public struct AppRootView: View {
         }
     }
 
-    /// Mac (medium and expanded) and iPad: the system's sidebar-adaptable
-    /// `TabView`. Its sidebar has a brand row (header), the five destinations,
-    /// a Playlists section (the first few; tapping one opens it on the
-    /// Library's stack) and a connection row (bottom bar). Narrow iPad windows
-    /// get the system's bottom tab bar from the same view.
-    @available(iOS 18.0, macOS 15.0, *)
+    /// iPad: the system's sidebar-adaptable `TabView`. Its sidebar has a brand
+    /// row (header), the five destinations, a Playlists section (the first
+    /// few; tapping one opens it on the Library's stack) and a connection row
+    /// (bottom bar). Narrow iPad windows get the system's bottom tab bar from
+    /// the same view. The Mac has its own shell, `MacShell`.
+    @available(iOS 18.0, *)
     private func sidebarTabs(activeAPI: JellyfinAPI) -> some View {
         TabView(selection: shellSelection) {
             ForEach(AppTab.allCases, id: \.self) { tab in
@@ -224,6 +211,7 @@ public struct AppRootView: View {
                 }
             })
     }
+    #endif
 
     private var sidebarPlaylistItems: [JellyfinPlaylist] {
         Array((sidebarPlaylists?.playlists ?? []).prefix(Self.sidebarPlaylistCount))
@@ -351,6 +339,11 @@ public struct AppRootView: View {
                     PlaylistDetailView(api: api, playlist: playlist, player: player,
                                        downloadManager: downloadManager)
                         .appTheme()
+                        #if os(macOS)
+                        // The sidebar swaps Library's one page for another playlist:
+                        // without its own identity the page would keep the first one's songs.
+                        .id(playlist.id)
+                        #endif
                 }
                 // Library's Artists, and the artist line on an album page and in Now Playing.
                 .navigationDestination(for: JellyfinArtist.self) { artist in
@@ -387,8 +380,8 @@ private extension View {
     /// Mac, compact width: docks `CompactTabBar` under the content (and so
     /// under the mini player). The inset is always applied and only its
     /// content comes and goes, so crossing 600 pt leaves the views above it
-    /// (the Now Playing sheet, the playlist and queue prompts) as they are.
-    /// The tabs themselves are still rebuilt then; see `mainTabs`.
+    /// (the tabs, the Now Playing sheet, the playlist and queue prompts) as
+    /// they are.
     @ViewBuilder
     func compactTabBarOnMac(isOn: Bool, selection: Binding<AppTab>,
                             popToRoot: @escaping (AppTab) -> Void) -> some View {
@@ -464,9 +457,9 @@ private extension View {
     }
 
     /// iPhone before iOS 26.1: a floating lozenge inset at the bottom of each
-    /// tab's content, above the tab bar. Mac and iPad: the docked, full-width
-    /// `DockedMiniPlayer` at the bottom of the content area (above the compact
-    /// bar on a narrow Mac window).
+    /// tab's content, above the tab bar. iPad: the docked, full-width
+    /// `DockedMiniPlayer` at the bottom of each tab's content. The Mac docks
+    /// one under all its tabs instead (`MacShell`), so this does nothing there.
     @ViewBuilder
     func nowPlayingInset(player: PlayerManager?) -> some View {
         #if os(iOS)
@@ -484,9 +477,7 @@ private extension View {
             }
         }
         #else
-        self.safeAreaInset(edge: .bottom, spacing: 0) {
-            if let player { DockedMiniPlayer(manager: player) }
-        }
+        self
         #endif
     }
 }

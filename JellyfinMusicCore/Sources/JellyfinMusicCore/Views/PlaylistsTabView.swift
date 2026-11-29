@@ -110,6 +110,7 @@ struct PlaylistsTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Each time the tab shows, and again when the connection comes back.
         .task(id: NetworkMonitor.shared.isConnected) { load() }
+        .onTabSelected { load() }
         // And when a playlist was made, changed or deleted.
         .onChange(of: PlaylistEvents.shared.version) { _, _ in load() }
     }

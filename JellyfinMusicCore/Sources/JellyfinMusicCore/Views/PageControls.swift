@@ -277,7 +277,7 @@ public extension View {
             .toolbar(.hidden, for: .navigationBar)
             .background { if isDetail { PopGestureEnabler() } }
         #else
-        // The window's own bar stays (traffic lights, sidebar button); only its Back goes.
+        // The window's own bar stays (traffic lights); only its Back goes.
         if isDetail {
             self.navigationBarBackButtonHidden(true)
         } else {

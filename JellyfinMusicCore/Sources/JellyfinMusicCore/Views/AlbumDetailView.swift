@@ -490,6 +490,7 @@ public struct AlbumDetailView: View {
         .task {
             viewModel.load()
         }
+        .onTabSelected { viewModel.load() }
     }
 
     // MARK: - Add to Playlist

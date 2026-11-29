@@ -70,6 +70,7 @@ public struct HomeView: View {
             }
         }
         .task { viewModel?.refresh() }
+        .onTabSelected { viewModel?.refresh() }
         // Reload once the connection comes back.
         .onChange(of: NetworkMonitor.shared.isConnected) { _, connected in
             if connected { viewModel?.refresh() }

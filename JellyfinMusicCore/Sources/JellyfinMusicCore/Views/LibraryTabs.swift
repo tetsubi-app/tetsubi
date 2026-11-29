@@ -178,6 +178,7 @@ struct FavouritesTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Again when the connection comes back.
         .task(id: NetworkMonitor.shared.isConnected) { load() }
+        .onTabSelected { load() }
     }
 
     /// Each time the tab shows (favourites change on album pages). Nothing
@@ -261,6 +262,7 @@ struct ArtistsTabView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // Again when the connection comes back, if it came back empty.
         .task(id: NetworkMonitor.shared.isConnected) { load() }
+        .onTabSelected { load() }
     }
 
     /// Once (again if it came back empty). Nothing is asked of the server offline.

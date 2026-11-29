@@ -84,10 +84,14 @@ public struct LibraryView: View {
         }
         .onChange(of: tabRequest, initial: true) { _, _ in showRequestedTab() }
         .ownsItsHeader()
-        .task {
-            viewModel?.downloadsChanged()
-            viewModel?.networkChanged(online: NetworkMonitor.shared.isConnected)
-        }
+        .task { catchUp() }
+        .onTabSelected { catchUp() }
+    }
+
+    /// Each time the Library shows: downloads and the connection may have changed meanwhile.
+    private func catchUp() {
+        viewModel?.downloadsChanged()
+        viewModel?.networkChanged(online: NetworkMonitor.shared.isConnected)
     }
 
     private func showRequestedTab() {

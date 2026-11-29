@@ -163,6 +163,10 @@ public struct SettingsView: View {
         .ownsItsHeader()
         .task { imageCacheBytes = ImageCache.diskUsage() }
         .onAppear { refreshEqualizerSummary() }
+        .onTabSelected {
+            imageCacheBytes = ImageCache.diskUsage()
+            refreshEqualizerSummary()
+        }
     }
 
     /// A category in the split view's list: blue tint and blue text when selected.

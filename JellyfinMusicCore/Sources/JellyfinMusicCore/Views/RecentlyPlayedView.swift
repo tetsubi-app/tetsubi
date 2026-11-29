@@ -87,6 +87,7 @@ struct RecentlyPlayedView: View {
         .ownsItsHeader(isDetail: true)
         // Again when the connection comes back.
         .task(id: NetworkMonitor.shared.isConnected) { await load() }
+        .onTabSelected { Task { await load() } }
     }
 
     private func grid(_ albums: [JellyfinAlbum], footer: AnyView?) -> some View {
