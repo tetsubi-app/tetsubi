@@ -175,6 +175,11 @@ class SearchModel(
         const val FIELD_HINT = "Albums, artists or playlists"
         const val EMPTY_HINT = "Type an album, artist or playlist name."
 
+        /** Grid keys of the recent-searches list: the header's, and one per term that no term can make equal to it. */
+        const val RECENT_HEADER_KEY = "recent-header"
+
+        fun recentKey(term: String): String = "recent-term:$term"
+
         fun playlistsHeader(playlists: Int): String = "Playlists ($playlists)"
 
         fun artistsHeader(artists: Int): String = "Artists ($artists)"

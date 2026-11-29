@@ -216,14 +216,14 @@ private fun LazyGridScope.playlistSection(
 }
 
 private fun LazyGridScope.history(model: SearchModel) {
-    fullWidthItem("recent-header") {
+    fullWidthItem(SearchModel.RECENT_HEADER_KEY) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionHeader("Recent searches", Modifier.weight(1f), horizontalPadding = 0.dp)
             ActionChip("Clear", model::clearHistory)
         }
     }
     for (term in model.recent) {
-        fullWidthItem("recent-$term") {
+        fullWidthItem(SearchModel.recentKey(term)) {
             Row(
                 Modifier
                     .fillMaxWidth()

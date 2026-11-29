@@ -40,6 +40,13 @@ class SearchTest {
     }
 
     @Test
+    fun noRecentTermSharesTheHeadersGridKey() {
+        // A saved search for "header" once had the header's own key, and the grid threw on the duplicate.
+        val keys = listOf("header", "term:header", "recent-header", "").map(SearchModel::recentKey) + SearchModel.RECENT_HEADER_KEY
+        assertEquals(keys.size, keys.toSet().size)
+    }
+
+    @Test
     fun historyIgnoresShortTermsAndCaps() {
         val history = SearchHistory(InMemoryPreferences())
         history.record("a")
