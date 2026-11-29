@@ -339,11 +339,9 @@ public struct AppRootView: View {
                     PlaylistDetailView(api: api, playlist: playlist, player: player,
                                        downloadManager: downloadManager)
                         .appTheme()
-                        #if os(macOS)
-                        // The sidebar swaps Library's one page for another playlist:
+                        // The sidebar (Mac and iPad) swaps Library's one page for another playlist:
                         // without its own identity the page would keep the first one's songs.
                         .id(playlist.id)
-                        #endif
                 }
                 // Library's Artists, and the artist line on an album page and in Now Playing.
                 .navigationDestination(for: JellyfinArtist.self) { artist in
