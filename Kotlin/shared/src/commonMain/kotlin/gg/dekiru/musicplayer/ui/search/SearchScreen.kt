@@ -79,7 +79,7 @@ import gg.dekiru.musicplayer.ui.layout.LocalWindowClass
 import gg.dekiru.musicplayer.ui.layout.fullWidthItem
 import gg.dekiru.musicplayer.ui.layout.headerItem
 import gg.dekiru.musicplayer.ui.layout.rowItems
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
 import gg.dekiru.musicplayer.ui.playlist.PlaylistListRow
 import gg.dekiru.musicplayer.ui.playlist.PlaylistsModel
 import gg.dekiru.musicplayer.ui.tetsubiType
@@ -115,7 +115,7 @@ fun SearchScreen(
     var filter by rememberSaveable { mutableStateOf(SearchFilter.ALL) }
     val margin = LocalWindowClass.current.pageMargin
 
-    Column(Modifier.fillMaxSize().screenInsets()) {
+    PageScaffold(header = {
         PageHeader("Search")
         SearchField(model.query, model::onQueryChange, onDone = { focus.clearFocus() }, Modifier.padding(horizontal = margin))
         if (model.query.isNotBlank()) {
@@ -124,7 +124,8 @@ fun SearchScreen(
                 Modifier.padding(horizontal = margin).padding(top = 12.dp),
             )
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+    }) {
+        Box(Modifier.fillMaxSize()) {
             CardGrid(state = gridState) { metrics ->
                 content(
                     api, model, filter, metrics, downloads, isDownloaded, playlists,

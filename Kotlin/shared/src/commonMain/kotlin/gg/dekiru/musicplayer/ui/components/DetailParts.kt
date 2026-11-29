@@ -50,7 +50,9 @@ import gg.dekiru.musicplayer.ui.Radii
 import gg.dekiru.musicplayer.ui.TetsubiColors
 import gg.dekiru.musicplayer.ui.layout.LocalWindowClass
 import gg.dekiru.musicplayer.ui.layout.WindowClass
+import gg.dekiru.musicplayer.ui.layout.pageHeaderInset
 import gg.dekiru.musicplayer.ui.layout.rememberBottomInset
+import gg.dekiru.musicplayer.ui.layout.underPageHeader
 import gg.dekiru.musicplayer.ui.tetsubiType
 
 // The detail-page pattern shared by Album, Playlist and Artist (docs/redesign.md section 5).
@@ -71,7 +73,8 @@ class DetailMetrics(val twoPane: Boolean, val artSize: Dp) {
  * A detail page. Stacked (Compact, and Medium below 900): [info] (art, title, actions), then the list
  * ([list], the page's own rows and shelves), then [after] (About), all in one scrolling column. Two
  * panes (Expanded, and Medium from 900): the info pane (320, scrolls on its own, [after] under it) on
- * the left and the list on the right. The list's rows draw their own page margin.
+ * the left and the list on the right. The list's rows draw their own page margin. Each scrolling
+ * pane runs beneath the page's pinned header ([underPageHeader]).
  */
 @Composable
 fun DetailPage(
@@ -85,14 +88,15 @@ fun DetailPage(
     val windowClass = LocalWindowClass.current
     val margin = windowClass.pageMargin
     val bottom = rememberBottomInset()
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    val header = pageHeaderInset()
+    BoxWithConstraints(modifier.fillMaxSize().underPageHeader()) {
         val twoPane = windowClass == WindowClass.Expanded || (windowClass == WindowClass.Medium && maxWidth >= TwoPaneFromWidth)
         if (twoPane) {
             val metrics = DetailMetrics(true, InfoPaneWidth)
             Row(Modifier.fillMaxSize()) {
                 Column(
                     Modifier.width(InfoPaneWidth + margin).fillMaxHeight().verticalScroll(rememberScrollState())
-                        .padding(start = margin, top = 8.dp, bottom = bottom + 32.dp),
+                        .padding(start = margin, top = header + 8.dp, bottom = bottom + 32.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     info(metrics)
@@ -100,7 +104,7 @@ fun DetailPage(
                 }
                 LazyColumn(
                     state = state,
-                    contentPadding = PaddingValues(top = 8.dp, bottom = bottom + 32.dp),
+                    contentPadding = PaddingValues(top = header + 8.dp, bottom = bottom + 32.dp),
                     modifier = listModifier.weight(1f).fillMaxHeight(),
                 ) { list(metrics) }
             }
@@ -109,7 +113,7 @@ fun DetailPage(
             val metrics = DetailMetrics(false, art)
             LazyColumn(
                 state = state,
-                contentPadding = PaddingValues(bottom = bottom + 32.dp),
+                contentPadding = PaddingValues(top = header, bottom = bottom + 32.dp),
                 modifier = listModifier.fillMaxSize(),
             ) {
                 item(key = "detail-info") {

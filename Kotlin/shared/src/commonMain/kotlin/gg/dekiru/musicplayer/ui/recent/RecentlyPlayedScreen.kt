@@ -60,7 +60,9 @@ import gg.dekiru.musicplayer.ui.home.OFFLINE_MESSAGE
 import gg.dekiru.musicplayer.ui.home.StatusBanner
 import gg.dekiru.musicplayer.ui.layout.LocalWindowClass
 import gg.dekiru.musicplayer.ui.layout.WindowClass
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
+import gg.dekiru.musicplayer.ui.layout.pageHeaderInset
+import gg.dekiru.musicplayer.ui.layout.underPageHeader
 import gg.dekiru.musicplayer.ui.library.LibraryAlbumGrid
 import gg.dekiru.musicplayer.ui.tetsubiType
 import kotlinx.coroutines.CancellationException
@@ -102,14 +104,15 @@ fun RecentlyPlayedScreen(
     val grid = rememberLazyGridState()
     val sideBySide = LocalWindowClass.current == WindowClass.Expanded
 
-    Column(Modifier.fillMaxSize().screenInsets()) {
+    PageScaffold(header = {
         PageHeader(null, onBack = onBack) { PageControls(density = true) }
         PageTitle(RECENTLY_PLAYED_TITLE)
         if (!online) StatusBanner(OFFLINE_MESSAGE, kind = BannerKind.Offline)
+    }) {
         PullToRefreshBox(
             isRefreshing = online && model.isLoading && model.albums.isNotEmpty(),
             onRefresh = { if (online) model.refresh() },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
         ) {
             when {
                 albums.isNotEmpty() -> {
@@ -121,8 +124,8 @@ fun RecentlyPlayedScreen(
                             }
                             // Sticky: the grid scrolls, this stays.
                             Column(
-                                Modifier.width(EXPORT_PANEL_WIDTH).fillMaxHeight().verticalScroll(rememberScrollState())
-                                    .padding(top = 32.dp, end = 32.dp, bottom = 32.dp),
+                                Modifier.width(EXPORT_PANEL_WIDTH).fillMaxHeight().underPageHeader().verticalScroll(rememberScrollState())
+                                    .padding(top = pageHeaderInset() + 32.dp, end = 32.dp, bottom = 32.dp),
                             ) { ExportSection(api, albums, settings, localCover) }
                         }
                     } else {

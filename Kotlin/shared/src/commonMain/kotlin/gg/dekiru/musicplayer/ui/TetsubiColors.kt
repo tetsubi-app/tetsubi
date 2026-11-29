@@ -32,6 +32,10 @@ object TetsubiColors {
     val dragWash = Color.White.copy(alpha = 0.12f)
     /** Dividers and outlines: white 12%. */
     val hairline = Color.White.copy(alpha = 0.12f)
+    /** A bar over scrolling content with no blur (the pinned page header on older devices): navy 85%. */
+    val bar = background.copy(alpha = 0.85f)
+    /** The same bar where the content beneath it is blurred, so more of it may show: navy 60%. */
+    val barBlurred = background.copy(alpha = 0.60f)
     val textPrimary = Color.White
     val textSecondary = Color.White.copy(alpha = 0.60f)
     val textTertiary = Color.White.copy(alpha = 0.40f)

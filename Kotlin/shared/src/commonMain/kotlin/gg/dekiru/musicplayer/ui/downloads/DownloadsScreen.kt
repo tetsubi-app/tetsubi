@@ -86,7 +86,9 @@ import gg.dekiru.musicplayer.ui.layout.fullWidthItem
 import gg.dekiru.musicplayer.ui.layout.headerItem
 import gg.dekiru.musicplayer.ui.layout.rememberBottomInset
 import gg.dekiru.musicplayer.ui.layout.rowItems
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
+import gg.dekiru.musicplayer.ui.layout.pageHeaderInset
+import gg.dekiru.musicplayer.ui.layout.underPageHeader
 import gg.dekiru.musicplayer.ui.tetsubiType
 
 /**
@@ -118,10 +120,11 @@ fun DownloadsScreen(api: JellyfinApi, downloads: DownloadManager?, player: Playe
         }
     }
 
-    Column(Modifier.fillMaxSize().screenInsets()) {
+    PageScaffold(header = {
         PageHeader("Downloads") {
             if (hasDownloads) ActionChip(if (isEditing) "Done" else "Edit", { isEditing = !isEditing; selection = emptySet() })
         }
+    }) {
         if (downloads == null || (active.isEmpty() && !hasDownloads)) {
             EmptyState(
                 DownloadsText.EMPTY_TITLE, message = DownloadsText.EMPTY_MESSAGE,
@@ -129,7 +132,7 @@ fun DownloadsScreen(api: JellyfinApi, downloads: DownloadManager?, player: Playe
             )
         } else {
             val storage = @Composable { Storage(downloaded, playlists) }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) {
                         CardGrid(state = gridState, bottomPadding = rememberBottomInset() + (if (isEditing) 72.dp else 0.dp)) { metrics ->
@@ -183,8 +186,8 @@ fun DownloadsScreen(api: JellyfinApi, downloads: DownloadManager?, player: Playe
                     // Expanded: the storage card stays beside the grid.
                     if (windowClass == WindowClass.Expanded) {
                         Column(
-                            Modifier.width(352.dp).fillMaxHeight().verticalScroll(rememberScrollState())
-                                .padding(top = 32.dp, end = 32.dp, bottom = 32.dp),
+                            Modifier.width(352.dp).fillMaxHeight().underPageHeader().verticalScroll(rememberScrollState())
+                                .padding(top = pageHeaderInset() + 32.dp, end = 32.dp, bottom = 32.dp),
                         ) { storage() }
                     }
                 }

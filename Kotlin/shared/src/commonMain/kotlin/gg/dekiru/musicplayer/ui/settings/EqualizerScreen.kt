@@ -55,7 +55,9 @@ import gg.dekiru.musicplayer.ui.components.PageHeader
 import gg.dekiru.musicplayer.ui.components.SettingsGroup
 import gg.dekiru.musicplayer.ui.components.SettingsToggleRow
 import gg.dekiru.musicplayer.ui.layout.rememberBottomInset
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
+import gg.dekiru.musicplayer.ui.layout.pageHeaderInset
+import gg.dekiru.musicplayer.ui.layout.underPageHeader
 import gg.dekiru.musicplayer.ui.tetsubiType
 import androidx.compose.foundation.layout.Row
 import kotlin.math.abs
@@ -139,9 +141,11 @@ class EqualizerModel(private val settings: EffectsSettings, private val effects:
  */
 @Composable
 fun EqualizerScreen(model: EqualizerModel, onBack: () -> Unit, casting: Boolean = false) {
-    Column(Modifier.fillMaxSize().screenInsets()) {
-        PageHeader(EqualizerText.TITLE, onBack = onBack)
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = rememberBottomInset() + 32.dp)) {
+    PageScaffold(header = { PageHeader(EqualizerText.TITLE, onBack = onBack) }) {
+        Column(
+            Modifier.fillMaxSize().underPageHeader().verticalScroll(rememberScrollState())
+                .padding(top = pageHeaderInset(), bottom = rememberBottomInset() + 32.dp),
+        ) {
             EqualizerContent(model, casting)
         }
     }

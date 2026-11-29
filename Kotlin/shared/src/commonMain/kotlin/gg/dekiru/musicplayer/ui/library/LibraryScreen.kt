@@ -41,7 +41,7 @@ import gg.dekiru.musicplayer.ui.downloads.collectDownloaded
 import gg.dekiru.musicplayer.ui.downloads.coverPath
 import gg.dekiru.musicplayer.ui.home.OFFLINE_MESSAGE
 import gg.dekiru.musicplayer.ui.home.StatusBanner
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
 import gg.dekiru.musicplayer.ui.playlist.PlaylistGrid
 import gg.dekiru.musicplayer.ui.playlist.PlaylistList
 import gg.dekiru.musicplayer.ui.playlist.PlaylistsModel
@@ -107,11 +107,12 @@ fun LibraryScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().screenInsets()) {
+    PageScaffold(header = {
         PageHeader("Library") { LibraryControls(model, playlists) }
         TetsubiTabs(LibraryTab.entries.map { it.title }, model.tab.ordinal, { model.tab = LibraryTab.entries[it] })
         if (model.isOffline) StatusBanner(OFFLINE_MESSAGE, kind = BannerKind.Offline)
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+    }) {
+        Box(Modifier.fillMaxSize()) {
             val localArt: (JellyfinAlbum) -> String? = { album -> if (model.isDownloaded(album)) downloads.coverPath(album) else null }
             when (model.tab) {
                 LibraryTab.ALBUMS -> AlbumsTab(api, model, onOpen, localArt, albumState)

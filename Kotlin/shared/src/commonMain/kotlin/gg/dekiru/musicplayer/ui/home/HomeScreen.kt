@@ -53,7 +53,9 @@ import gg.dekiru.musicplayer.ui.downloads.coverPath
 import gg.dekiru.musicplayer.ui.downloads.rememberIsDownloaded
 import gg.dekiru.musicplayer.ui.layout.LocalWindowClass
 import gg.dekiru.musicplayer.ui.layout.rememberBottomInset
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
+import gg.dekiru.musicplayer.ui.layout.pageHeaderInset
+import gg.dekiru.musicplayer.ui.layout.underPageHeader
 import gg.dekiru.musicplayer.ui.playlist.PlaylistShelf
 import gg.dekiru.musicplayer.ui.playlist.PlaylistsModel
 import gg.dekiru.musicplayer.ui.tetsubiType
@@ -103,19 +105,20 @@ fun HomeScreen(
         playlists?.load()
     }
 
-    Column(Modifier.fillMaxSize().screenInsets()) {
+    PageScaffold(header = {
         PageHeader("Home") {
             if (!model.isOffline) HeaderIconButton("Refresh", ::reload) { RetryIcon(22.dp, TetsubiColors.textPrimary) }
         }
+    }) {
         PullToRefreshBox(
             isRefreshing = model.isLoading && hasAnyAlbums(model) && !model.isOffline,
             onRefresh = ::reload,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
         ) {
             LazyColumn(
                 state = rememberLazyListState(),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp + bottom),
-                modifier = Modifier.fillMaxSize(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(top = pageHeaderInset(), bottom = 24.dp + bottom),
+                modifier = Modifier.fillMaxSize().underPageHeader(),
             ) {
                 // A newer release (Android and Linux), above everything else, offline too.
                 updates?.banner?.let { update -> item(key = "update-${update.version}") { UpdateBanner(update, onSkip = updates::skip) } }

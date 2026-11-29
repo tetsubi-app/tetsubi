@@ -3,7 +3,10 @@ package gg.dekiru.musicplayer.ui
 import gg.dekiru.musicplayer.data.models.JellyfinArtist
 import gg.dekiru.musicplayer.ui.layout.DensityState
 import gg.dekiru.musicplayer.ui.layout.LocalDensityState
+import gg.dekiru.musicplayer.ui.layout.BackdropLayer
+import gg.dekiru.musicplayer.ui.layout.LocalBackdrop
 import gg.dekiru.musicplayer.ui.layout.LocalWindowClass
+import gg.dekiru.musicplayer.ui.layout.backdropSource
 import gg.dekiru.musicplayer.ui.layout.WindowClass
 import gg.dekiru.musicplayer.ui.shell.BottomTabBar
 import gg.dekiru.musicplayer.ui.shell.NavRail
@@ -257,7 +260,10 @@ fun SignedInApp(session: AppSession, api: JellyfinApi) {
     CompositionLocalProvider(LocalPlayer provides playing, LocalPlayPrompt provides playPrompt, LocalDensityState provides density) {
     Box(Modifier.fillMaxSize()) {
         // The blurred album art while something is loaded.
-        AlbumBackdrop(api, playing?.currentTrack?.artItemId, localPath = playing?.currentTrack?.localArtPath)
+        AlbumBackdrop(
+            api, playing?.currentTrack?.artItemId, Modifier.backdropSource(LocalBackdrop.current, BackdropLayer.ALBUM_ART),
+            localPath = playing?.currentTrack?.localArtPath,
+        )
         Row(Modifier.fillMaxSize()) {
             when (windowClass) {
                 WindowClass.Compact -> {}

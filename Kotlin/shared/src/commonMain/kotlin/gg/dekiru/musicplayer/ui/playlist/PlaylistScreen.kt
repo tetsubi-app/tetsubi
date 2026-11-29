@@ -88,7 +88,7 @@ import gg.dekiru.musicplayer.ui.downloads.collectPlaylists
 import gg.dekiru.musicplayer.ui.home.OFFLINE_MESSAGE
 import gg.dekiru.musicplayer.ui.home.StatusBanner
 import gg.dekiru.musicplayer.ui.layout.LocalWindowClass
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
 import gg.dekiru.musicplayer.ui.library.ShuffleIcon
 import gg.dekiru.musicplayer.ui.tetsubiType
 
@@ -143,7 +143,7 @@ fun PlaylistScreen(
         queueActions({ p.playNext(model.playlist, model.entries) }, { p.addToQueue(model.playlist, model.entries) }, p.maniacMode)
     }.orEmpty()
 
-    Column(Modifier.fillMaxSize().screenInsets()) {
+    PageScaffold(header = {
         PageHeader(null, onBack = onBack) {
             val editTitle = when {
                 editing -> "Done"
@@ -159,8 +159,8 @@ fun PlaylistScreen(
             }
             MoreMenuButton("More", if (editing) emptyList() else queue)
         }
+    }) {
         DetailPage(
-            modifier = Modifier.weight(1f),
             state = listState,
             listModifier = if (editing && !model.isDeleting) Modifier.dragRows(listState, drag, { model.entries.size }, model::move) else Modifier,
             info = { m ->
@@ -330,10 +330,12 @@ private fun Modifier.dragRows(listState: LazyListState, drag: RowDrag, count: ()
                     }
                     var offset = drag.offset + change.positionChange().y
                     change.consume()
-                    // Near an edge: scroll, and keep the row under the finger.
+                    // Near an edge: scroll, and keep the row under the finger. The top edge is where
+                    // the rows start: the list itself runs up beneath the pinned header.
                     val y = change.position.y
+                    val top = listState.layoutInfo.beforeContentPadding + edge
                     val wanted = when {
-                        y < edge -> -(edge - y) / 4
+                        y < top -> -(top - y) / 4
                         y > size.height - edge -> (y - (size.height - edge)) / 4
                         else -> 0f
                     }

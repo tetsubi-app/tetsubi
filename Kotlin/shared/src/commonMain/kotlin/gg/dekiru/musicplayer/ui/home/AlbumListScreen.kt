@@ -34,7 +34,7 @@ import gg.dekiru.musicplayer.ui.components.PageHeader
 import gg.dekiru.musicplayer.ui.components.PageTitle
 import gg.dekiru.musicplayer.ui.components.ShakeEffect
 import gg.dekiru.musicplayer.ui.downloads.rememberIsDownloaded
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
 import gg.dekiru.musicplayer.ui.library.FavouriteAlbums
 import gg.dekiru.musicplayer.ui.library.FavouritesControls
 import gg.dekiru.musicplayer.ui.library.FavouritesOptions
@@ -131,15 +131,16 @@ fun AlbumListScreen(
     val favouriteState = rememberLazyGridState()
     val randomState = rememberLazyGridState()
 
-    Column(Modifier.fillMaxSize().screenInsets()) {
+    PageScaffold(header = {
         PageHeader(null, onBack = onBack) {
             if (isFavourites) FavouritesControls(options) else PageControls(density = true, shuffle = model::refresh)
         }
         PageTitle(model.list.title)
+    }) {
         PullToRefreshBox(
             isRefreshing = model.isLoading && model.albums.isNotEmpty(),
             onRefresh = model::refresh,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
         ) {
             when {
                 isFavourites && model.albums.isNotEmpty() -> {

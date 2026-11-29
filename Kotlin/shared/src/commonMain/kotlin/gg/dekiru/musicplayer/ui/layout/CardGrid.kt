@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -84,13 +83,10 @@ class CardMetrics(val columns: Int, val cardWidth: Dp, val gutter: Dp, val listC
 @Composable
 fun rememberBottomInset(): Dp = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
 
-/** The page's own system-bar room: the top and the sides. The shell has already used what it uses (padding consumes insets). */
-@Composable
-fun Modifier.screenInsets(): Modifier = windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-
 /**
  * The grid for albums, artists, playlists and everything else with cards: fixed columns from
  * [density] and the window class, gutters from the class, row gap = gutter + 8, margin all round.
+ * In a [PageScaffold] it scrolls beneath the pinned header ([underPageHeader]).
  * [bottomPadding] is extra room at the end (the navigation bar when nothing else keeps clear of it).
  * [endInset] is room kept at the right for something over the margin (the A-Z strip): it narrows the
  * content, so columns are counted without it. The cells fill their column.
@@ -107,7 +103,8 @@ fun CardGrid(
 ) {
     val margin = windowClass.pageMargin
     val gutter = windowClass.gutter
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    val header = pageHeaderInset()
+    BoxWithConstraints(modifier.fillMaxSize().underPageHeader()) {
         // The strip (endInset) sits over the right margin where strip + STRIP_GAP fits in it, else it takes more.
         val end = gridEndMargin(margin.value, endInset.value).dp
         val contentWidth = gridContentWidth(maxWidth.value, margin.value, endInset.value)
@@ -116,7 +113,7 @@ fun CardGrid(
         LazyVerticalGrid(
             columns = GridCells.Fixed(columns),
             state = state,
-            contentPadding = PaddingValues(start = margin, top = margin, end = end, bottom = margin + bottomPadding),
+            contentPadding = PaddingValues(start = margin, top = header + margin, end = end, bottom = margin + bottomPadding),
             horizontalArrangement = Arrangement.spacedBy(gutter),
             verticalArrangement = Arrangement.spacedBy(gutter + 8.dp),
             modifier = Modifier.fillMaxSize(),
@@ -127,7 +124,8 @@ fun CardGrid(
 /**
  * Rows (a list view) in the same pane: [ListRow][gg.dekiru.musicplayer.ui.components.ListRow]s fill the width,
  * in two columns from [LIST_TWO_COLUMNS_FROM]. Rows are laid out in row-major order, so the list reads
- * left to right, then down. Scrolls with [state]; [endInset] keeps clear of the A-Z strip.
+ * left to right, then down. Scrolls with [state] (beneath the pinned header in a [PageScaffold]);
+ * [endInset] keeps clear of the A-Z strip.
  */
 @Composable
 fun ListGrid(
@@ -137,11 +135,12 @@ fun ListGrid(
     endInset: Dp = 0.dp,
     content: LazyGridScope.() -> Unit,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().padding(end = if (endInset > 0.dp) endInset + STRIP_GAP.dp else 0.dp)) {
+    val header = pageHeaderInset()
+    BoxWithConstraints(modifier.fillMaxSize().underPageHeader().padding(end = if (endInset > 0.dp) endInset + STRIP_GAP.dp else 0.dp)) {
         LazyVerticalGrid(
             columns = GridCells.Fixed(listColumns(maxWidth.value)),
             state = state,
-            contentPadding = PaddingValues(bottom = 16.dp + bottomPadding),
+            contentPadding = PaddingValues(top = header, bottom = 16.dp + bottomPadding),
             modifier = Modifier.fillMaxSize(),
             content = content,
         )

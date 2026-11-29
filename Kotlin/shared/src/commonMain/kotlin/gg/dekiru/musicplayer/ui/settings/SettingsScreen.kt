@@ -71,7 +71,9 @@ import gg.dekiru.musicplayer.ui.downloads.DownloadsText
 import gg.dekiru.musicplayer.ui.layout.LocalWindowClass
 import gg.dekiru.musicplayer.ui.layout.WindowClass
 import gg.dekiru.musicplayer.ui.layout.rememberBottomInset
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
+import gg.dekiru.musicplayer.ui.layout.pageHeaderInset
+import gg.dekiru.musicplayer.ui.layout.underPageHeader
 import gg.dekiru.musicplayer.ui.tetsubiType
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -145,27 +147,28 @@ fun SettingsScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().screenInsets()) {
-        PageHeader("Settings")
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+    PageScaffold(header = { PageHeader("Settings") }) {
+        // Each pane scrolls beneath the pinned header.
+        val header = pageHeaderInset()
+        BoxWithConstraints(Modifier.fillMaxSize().underPageHeader()) {
             val split = windowClass == WindowClass.Expanded || (windowClass == WindowClass.Medium && maxWidth >= 900.dp)
             if (split) {
                 Row(Modifier.fillMaxSize()) {
                     Column(
                         Modifier.width(240.dp + margin).fillMaxHeight().verticalScroll(rememberScrollState())
-                            .padding(start = margin, end = 0.dp, top = 8.dp, bottom = bottom),
+                            .padding(start = margin, end = 0.dp, top = header + 8.dp, bottom = bottom),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         for (category in available) {
                             CategoryRow(category.title, category == selected) { selectedIndex = category.ordinal }
                         }
                     }
-                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = bottom)) {
+                    Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = header + 8.dp, bottom = bottom)) {
                         content(selected, true)
                     }
                 }
             } else {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = bottom)) {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = header, bottom = bottom)) {
                     // Maniac Mode first: it changes how everything plays.
                     for (category in available) content(category, false)
                 }

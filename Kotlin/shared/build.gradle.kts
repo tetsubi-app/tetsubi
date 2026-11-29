@@ -93,6 +93,8 @@ kotlin {
             implementation(libs.compose.ui.backhandler)
             implementation(libs.coil.compose)
             implementation(libs.coil.network.ktor3)
+            // The pinned page header's backdrop blur (ui/layout/Backdrop.kt is the only file that uses it).
+            implementation(libs.haze.blur)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

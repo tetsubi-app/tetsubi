@@ -80,7 +80,7 @@ import gg.dekiru.musicplayer.ui.downloads.collectDownloaded
 import gg.dekiru.musicplayer.ui.downloads.coverPath
 import gg.dekiru.musicplayer.ui.downloads.rememberIsDownloaded
 import gg.dekiru.musicplayer.ui.layout.LocalWindowClass
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
 import gg.dekiru.musicplayer.ui.tetsubiType
 
 /**
@@ -115,7 +115,7 @@ fun AlbumScreen(
     val album = model.album
     val aboutInfo = model.artistInfo
 
-    Column(Modifier.fillMaxSize().screenInsets()) {
+    PageScaffold(header = {
         PageHeader(null, onBack = onBack) {
             // The listening queue (the player confirms with "Playing next" / "Added to queue"), then the playlist.
             val queue = player?.takeIf { it.isSupported }?.let { p -> queueActions({ p.playNext(album) }, { p.addToQueue(album) }, p.maniacMode) }.orEmpty()
@@ -124,8 +124,8 @@ fun AlbumScreen(
             }
             MoreMenuButton("More", queue + listOfNotNull(add))
         }
+    }) {
         DetailPage(
-            modifier = Modifier.weight(1f),
             info = { m ->
                 AlbumArt(api, album.id, size = m.artSize, cornerRadius = Radii.card, maxWidth = 800, localPath = manager.coverPath(album))
                 val artist = model.artistLink

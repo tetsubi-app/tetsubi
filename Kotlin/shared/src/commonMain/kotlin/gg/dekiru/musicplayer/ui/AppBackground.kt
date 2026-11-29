@@ -6,6 +6,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import gg.dekiru.musicplayer.ui.layout.BackdropLayer
+import gg.dekiru.musicplayer.ui.layout.HeaderBlur
+import gg.dekiru.musicplayer.ui.layout.LocalBackdrop
+import gg.dekiru.musicplayer.ui.layout.backdropSource
+import gg.dekiru.musicplayer.ui.layout.rememberBackdropState
+import gg.dekiru.musicplayer.ui.layout.rememberBlurDevice
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import gg.dekiru.musicplayer.resources.Res
@@ -18,14 +25,16 @@ import org.jetbrains.compose.resources.painterResource
  * album-art version comes with playback (Phase A3).
  */
 @Composable
-fun AppBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+fun AppBackground(modifier: Modifier = Modifier, blur: Boolean = HeaderBlur.isEnabled(rememberBlurDevice()), content: @Composable BoxScope.() -> Unit) {
+    // The pinned page header blurs what is behind it where the device does that cheaply (HeaderBlur).
+    val backdrop = if (blur) rememberBackdropState() else null
     Box(modifier.fillMaxSize().background(TetsubiColors.background)) {
         Image(
             painter = painterResource(Res.drawable.background),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().backdropSource(backdrop, BackdropLayer.BACKGROUND),
         )
-        content()
+        CompositionLocalProvider(LocalBackdrop provides backdrop) { content() }
     }
 }

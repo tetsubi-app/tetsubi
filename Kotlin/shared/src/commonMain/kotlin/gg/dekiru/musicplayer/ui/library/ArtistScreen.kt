@@ -56,7 +56,9 @@ import gg.dekiru.musicplayer.ui.downloads.collectDownloaded
 import gg.dekiru.musicplayer.ui.downloads.coverPath
 import gg.dekiru.musicplayer.ui.downloads.rememberIsDownloaded
 import gg.dekiru.musicplayer.ui.home.HomeModel
-import gg.dekiru.musicplayer.ui.layout.screenInsets
+import gg.dekiru.musicplayer.ui.layout.PageScaffold
+import gg.dekiru.musicplayer.ui.layout.pageHeaderInset
+import gg.dekiru.musicplayer.ui.layout.underPageHeader
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -96,9 +98,8 @@ fun ArtistScreen(
     val windowClass = LocalWindowClass.current
     val margin = windowClass.pageMargin
 
-    Column(Modifier.fillMaxSize().screenInsets()) {
-        PageHeader(null, onBack = onBack) { PageControls(density = true) }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+    PageScaffold(header = { PageHeader(null, onBack = onBack) { PageControls(density = true) } }) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             val twoPane = windowClass == WindowClass.Expanded || (windowClass == WindowClass.Medium && maxWidth >= 900.dp)
             val albumGrid: @Composable () -> Unit = {
                 when {
@@ -114,8 +115,8 @@ fun ArtistScreen(
             if (twoPane) {
                 Row(Modifier.fillMaxSize()) {
                     Column(
-                        Modifier.width(InfoPaneWidth + margin).fillMaxHeight().verticalScroll(rememberScrollState())
-                            .padding(start = margin, top = 8.dp, bottom = rememberBottomInset() + 32.dp),
+                        Modifier.width(InfoPaneWidth + margin).fillMaxHeight().underPageHeader().verticalScroll(rememberScrollState())
+                            .padding(start = margin, top = pageHeaderInset() + 8.dp, bottom = rememberBottomInset() + 32.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
                         val metrics = DetailMetrics(true, 240.dp)
@@ -142,7 +143,10 @@ fun ArtistScreen(
                     info?.let { about -> fullWidthItem("artist-about") { ArtistAbout(model.artist.name, about, Modifier.padding(top = 16.dp)) } }
                 }
             } else {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = margin), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Column(
+                    Modifier.fillMaxSize().underPageHeader().verticalScroll(rememberScrollState()).padding(horizontal = margin).padding(top = pageHeaderInset()),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
                     // Centred as in the grid above, so the picture doesn't jump when the albums arrive.
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         ArtistInfoBlock(api, model, DetailMetrics(false, 160.dp), player, albums, prompt)
