@@ -55,6 +55,12 @@ internal fun artAccentLine(itemId: String, fromFile: Boolean, r: AccentResolutio
     "art accent: item=$itemId source=${if (fromFile) "file" else "server"} " +
         "result=${r.color?.let { "#" + hex(it.red) + hex(it.green) + hex(it.blue) } ?: "none"} reason=${r.reason} sampled=${r.sampled}"
 
+/**
+ * The width the accent's picture is asked for at: the one the mini player shows, which is there
+ * whenever something is loaded. A size of its own (it was 600) meant a second download per cover.
+ */
+internal const val ACCENT_ART_WIDTH = 100
+
 /** The accent worked out for one (item, file) pair; compared with the current pair so a late or stale one is never shown. */
 private data class ResolvedAccent(val itemId: String?, val localPath: String?, val color: Color?)
 
@@ -81,8 +87,8 @@ internal fun rememberArtAccentResult(api: JellyfinApi, itemId: String?, localPat
             resolved = ResolvedAccent(null, localPath, null)
             return@LaunchedEffect
         }
-        // The same size Now Playing shows, so normally already cached.
-        val url = localPath ?: api.imageUrl(itemId, 600)
+        // The mini player's own picture, so normally already cached; it is sampled far smaller anyway.
+        val url = localPath ?: api.imageUrl(itemId, ACCENT_ART_WIDTH)
         val pixels = try {
             loadReadableArt(context, url, api.authorizationHeader())?.let { samplePixels(it) }
         } catch (e: CancellationException) {

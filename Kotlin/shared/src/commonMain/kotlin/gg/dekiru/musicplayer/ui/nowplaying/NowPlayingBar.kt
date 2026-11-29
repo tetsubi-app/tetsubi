@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -83,6 +84,9 @@ fun NowPlayingBar(
         Box(Modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.12f))) {
             if (player.duration > 0) Box(Modifier.fillMaxWidth(progress).height(3.dp).background(line))
         }
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // The seek bar only where the bar has room for it beside the title (not a 600 dp window beside the rail).
+        val seekBar = MiniPlayerLayout.showsSeekBar(wide, maxWidth.value)
         Row(
             Modifier.fillMaxWidth().height(if (wide) 69.dp else 61.dp).padding(horizontal = if (wide) windowClass.pageMargin else 12.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -90,14 +94,14 @@ fun NowPlayingBar(
         ) {
             Row(
                 Modifier
-                    .weight(if (wide) 0.9f else 1f)
+                    .weight(if (seekBar) 0.9f else 1f)
                     .clip(RoundedCornerShape(Radii.thumb))
                     .clickable(role = Role.Button) { player.isNowPlayingOpen = true }
                     .semantics { contentDescription = "Now playing: ${track.title}. Open Now Playing" },
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                AlbumArt(api, track.artItemId, size = 44.dp, cornerRadius = 6.dp, maxWidth = 100, localPath = track.localArtPath)
+                AlbumArt(api, track.artItemId, size = 44.dp, cornerRadius = 6.dp, maxWidth = ACCENT_ART_WIDTH, localPath = track.localArtPath)
                 Column(Modifier.weight(1f)) {
                     Text(track.title, style = tetsubiType.rowTitle, color = TetsubiColors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (player.trackFailed) {
@@ -114,12 +118,25 @@ fun NowPlayingBar(
             PlayPauseButton(player, 44.dp, 26.dp)
             if (!player.maniacMode) ControlButton("Next", 40.dp, player::skipToNext) { SkipIcon(forward = true, size = 22.dp) }
             if (wide) {
-                MiniSeekBar(player, line, Modifier.weight(1f).padding(horizontal = 8.dp))
+                if (seekBar) MiniSeekBar(player, line, Modifier.weight(1f).padding(horizontal = 8.dp))
                 ControlButton("Queue", 40.dp, { player.isNowPlayingOpen = true }) { QueueIcon(22.dp, TetsubiColors.textSecondary) }
                 MiniCastButton(cast, isOnline, line)
             }
         }
+        }
     }
+}
+
+/** The docked mini player's rules. */
+object MiniPlayerLayout {
+    /**
+     * The bar's own width (dp) from which a wide window's mini player has its seek bar. Narrower (a
+     * 600 to 760 dp window, less the rail), the title and the slider were each squeezed to a few
+     * dozen dp; there the 3 dp progress line on the top edge shows the position and the title keeps the room.
+     */
+    const val SEEK_BAR_FROM = 680f
+
+    fun showsSeekBar(wideWindow: Boolean, barWidth: Float): Boolean = wideWindow && barWidth >= SEEK_BAR_FROM
 }
 
 /** A seek bar for the docked player: a slider with the time at each end; none in Maniac Mode (no scrubbing). */
