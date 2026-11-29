@@ -61,6 +61,15 @@ class DownloadPaths(root: String) {
         /** A file name without its extension. */
         fun stem(fileName: String): String = fileName.substringBeforeLast('.')
 
+        /**
+         * The half-finished files (`.part`) in a folder that nothing will finish: those not for one of
+         * [plannedFiles]. A track's planned file can change between tries (an ALAC track once saved as a
+         * converted `.flac` is now the original `.m4a`, or the reverse), and the download then starts a
+         * new part under the new name; the old one would otherwise stay, counted in the album's size.
+         */
+        fun staleParts(existing: List<String>, plannedFiles: Collection<String>): List<String> =
+            existing.filter { it.endsWith(PART) && it.removeSuffix(PART) !in plannedFiles }
+
         /** Keeps letters, digits, `-`, `_`, space and `.` (as iOS: alphanumerics plus "-_ ."). */
         fun sanitize(input: String): String = buildString {
             for (c in input) if (c.isAllowed()) append(c)

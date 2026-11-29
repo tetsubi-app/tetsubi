@@ -411,7 +411,11 @@ class DownloadManager(
         val dir = paths.albumDir(id)
         val planned = withContext(ioDispatcher) {
             LocalFiles.createDirectories(dir)
-            plan(tracks, preferred, LocalFiles.list(dir))
+            val existing = LocalFiles.list(dir)
+            plan(tracks, preferred, existing).also { planned ->
+                // A part started under a name no longer planned (another format) would never be finished.
+                DownloadPaths.staleParts(existing, planned.map { it.entry.file }).forEach { LocalFiles.deleteRecursively("$dir/$it") }
+            }
         }
         val manifest = start.copy(
             status = ManifestStatus.DOWNLOADING, error = null, expectedTracks = tracks.size,

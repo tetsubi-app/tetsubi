@@ -497,9 +497,14 @@ class PlaylistDownloads internal constructor(private val manager: DownloadManage
     private fun prune(manifest: PlaylistManifest) {
         val dir = paths.dir(manifest.playlistId)
         val songs = manifest.tracks.map { DownloadPaths.sanitize(it.trackId) }.toSet()
-        for (name in LocalFiles.list(dir)) {
-            if (isOtherFile(name)) continue
-            if (DownloadPaths.stem(name.removeSuffix(DownloadPaths.PART)) !in songs) LocalFiles.deleteRecursively("$dir/$name")
+        // A song's own file as planned now; a part under another name (the format changed) is never finished.
+        val planned = manifest.tracks.mapNotNull { it.file }
+        val names = LocalFiles.list(dir).filterNot(::isOtherFile)
+        val stale = DownloadPaths.staleParts(names, planned).filter { part ->
+            manifest.tracks.any { it.file != null && DownloadPaths.sanitize(it.trackId) == DownloadPaths.stem(part.removeSuffix(DownloadPaths.PART)) }
+        }
+        for (name in names) {
+            if (DownloadPaths.stem(name.removeSuffix(DownloadPaths.PART)) !in songs || name in stale) LocalFiles.deleteRecursively("$dir/$name")
         }
         val art = manifest.tracks.mapNotNull { it.art }.map(DownloadPaths::sanitize).toSet()
         val covers = "$dir/${DownloadPaths.COVERS}"

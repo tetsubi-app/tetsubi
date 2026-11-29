@@ -103,4 +103,13 @@ class DownloadFormatTest {
         assertEquals(AudioFormat.ALAC, DownloadPaths.formatOfFile("01 - A.m4a", AudioFormat.ALAC))
         assertEquals(AudioFormat.FLAC, DownloadPaths.formatOfFile("01 - A.xyz", AudioFormat.FLAC))
     }
+
+    @Test
+    fun aPartUnderANameNoLongerPlannedIsStale() {
+        val folder = listOf("01 - A.m4a", "02 - B.flac.part", "02 - B.m4a.part", "03 - C.flac.part", "cover.jpg", "manifest.json")
+        // Track 2 is now planned as the original .m4a, track 3 still as .flac.
+        val planned = listOf("01 - A.m4a", "02 - B.m4a", "03 - C.flac")
+        assertEquals(listOf("02 - B.flac.part"), DownloadPaths.staleParts(folder, planned))
+        assertEquals(emptyList(), DownloadPaths.staleParts(listOf("01 - A.m4a", "cover.jpg"), planned))
+    }
 }

@@ -480,6 +480,19 @@ class DownloadManagerTest {
     }
 
     @Test
+    fun aHalfFinishedFileFromAnotherFormatIsRemovedNotLeftBehind() = runTest {
+        // An earlier build was part-way through track 2 as a converted FLAC; this one keeps the original .m4a.
+        val s = setup(source = "alac", playable = { androidAll })
+        LocalFiles.createDirectories("${s.dir}/al1")
+        LocalFiles.writeText("${s.dir}/al1/02 - Song 2.flac.part", "half a flac")
+        s.manager.download(album("al1"))
+        settle()
+        assertTrue(s.manager.isDownloaded("al1"))
+        assertEquals(listOf("01 - Song 1.m4a", "02 - Song 2.m4a", "03 - Song 3.m4a"), s.manifest("al1").tracks.map { it.file })
+        assertTrue(LocalFiles.list("${s.dir}/al1").none { it.endsWith(DownloadPaths.PART) }, LocalFiles.list("${s.dir}/al1").toString())
+    }
+
+    @Test
     fun aFailedDirectAlacDecodeMakesNewAlacDownloadsFlacAgainButKeepsFinishedFiles() = runTest {
         // Players list ALAC for existing files; new downloads follow the failure flag (no ALAC in `downloadable`).
         var flagged = false
