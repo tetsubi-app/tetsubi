@@ -33,6 +33,19 @@ class AudioDekRendererTest {
     }
 
     @Test
+    fun everyClearAlacStreamIsTakenSoNoneIsLeftToPlayAsSilence() {
+        // Whatever the cookie: a stream turned down here has no other renderer, and ExoPlayer then plays silence.
+        assertEquals(C.FORMAT_HANDLED, AudioDekFormats.support(MimeTypes.AUDIO_ALAC, C.CRYPTO_TYPE_NONE))
+        assertEquals(C.FORMAT_UNSUPPORTED_DRM, AudioDekFormats.support(MimeTypes.AUDIO_ALAC, C.CRYPTO_TYPE_FRAMEWORK))
+        assertEquals(C.FORMAT_UNSUPPORTED_TYPE, AudioDekFormats.support(MimeTypes.AUDIO_FLAC, C.CRYPTO_TYPE_NONE))
+        // What it cannot decode fails as its decoder is made: 4001, which sends the item to the converted stream.
+        assertTrue(4001 in DirectPlayFallback.DECODE_ERROR_CODES)
+        // A file of uncompressed frames only (no rice parameters in the cookie) is not one of those.
+        val uncompressed = cookie(16, 2).also { it[6] = 0; it[7] = 0; it[8] = 0 }
+        assertEquals(16, AudioDekFormats.config(listOf(uncompressed)).bitDepth)
+    }
+
+    @Test
     fun pcmEncodingFollowsTheBitDepth() {
         assertEquals(C.ENCODING_PCM_16BIT, AudioDekFormats.pcmEncoding(16))
         assertEquals(C.ENCODING_PCM_24BIT, AudioDekFormats.pcmEncoding(24))

@@ -29,6 +29,19 @@ object AudioDekFormats {
     fun handles(sampleMimeType: String?): Boolean = sampleMimeType == MimeTypes.AUDIO_ALAC
 
     /**
+     * What the renderer tells ExoPlayer about a stream: every clear ALAC stream is taken, whatever its
+     * cookie says. MediaCodec is given no ALAC decoders, so an ALAC stream this renderer turned down
+     * would have no renderer at all, and ExoPlayer plays such a track as silence with no error. Taken,
+     * a stream that cannot be decoded fails when its decoder is made (`ERROR_CODE_DECODER_INIT_FAILED`,
+     * 4001, one of [DirectPlayFallback.DECODE_ERROR_CODES]): the converted stream plays, or the error shows.
+     */
+    fun support(sampleMimeType: String?, cryptoType: Int): Int = when {
+        !handles(sampleMimeType) -> C.FORMAT_UNSUPPORTED_TYPE
+        cryptoType != C.CRYPTO_TYPE_NONE -> C.FORMAT_UNSUPPORTED_DRM
+        else -> C.FORMAT_HANDLED
+    }
+
+    /**
      * The PCM encoding audioDEK outputs for a file of [bitDepth] bits: 16, 24 and 32 as they are,
      * 20-bit audio as 24-bit left-justified (each value shifted left 4: the values are kept, the
      * extra low bits are zero).
@@ -137,13 +150,14 @@ class AudioDekFrameDecoder(val config: AudioDekAlacConfig) {
 
 /** Media3's decoder shell around [AudioDekFrameDecoder]: one ALAC sample in, one PCM buffer out. */
 @UnstableApi
-class AudioDekSimpleDecoder(initializationData: List<ByteArray>) :
+class AudioDekSimpleDecoder(config: AudioDekAlacConfig) :
     SimpleDecoder<DecoderInputBuffer, SimpleDecoderOutputBuffer, AudioDekDecoderException>(
         Array(INPUT_BUFFERS) { DecoderInputBuffer(DecoderInputBuffer.BUFFER_REPLACEMENT_MODE_NORMAL) },
         Array(OUTPUT_BUFFERS) { SimpleDecoderOutputBuffer { } },
     ) {
 
-    val frameDecoder: AudioDekFrameDecoder = AudioDekFrameDecoder(AudioDekFormats.config(initializationData))
+    /** The cookie is read before this is made: the base class has started its decode thread by now, and a throw here would leave it running. */
+    val frameDecoder: AudioDekFrameDecoder = AudioDekFrameDecoder(config)
 
     override fun getName(): String = NAME
 
@@ -190,24 +204,19 @@ class AudioDekAudioRenderer(
 
     override fun getName(): String = "AudioDekAudioRenderer"
 
-    override fun supportsFormatInternal(format: Format): Int {
-        if (!AudioDekFormats.handles(format.sampleMimeType)) return C.FORMAT_UNSUPPORTED_TYPE
+    override fun supportsFormatInternal(format: Format): Int = AudioDekFormats.support(format.sampleMimeType, format.cryptoType)
+
+    /** A cookie audioDEK cannot use, or PCM the audio output will not take, fails here (see [AudioDekFormats.support]). */
+    override fun createDecoder(format: Format, cryptoConfig: CryptoConfig?): AudioDekSimpleDecoder {
         val config = try {
             AudioDekFormats.config(format.initializationData)
         } catch (e: AudioDekAlacException) {
-            return C.FORMAT_UNSUPPORTED_SUBTYPE
-        }
-        if (format.cryptoType != C.CRYPTO_TYPE_NONE) return C.FORMAT_UNSUPPORTED_DRM
-        val output = outputFormat(config)
-        return if (sinkSupportsFormat(output)) C.FORMAT_HANDLED else C.FORMAT_UNSUPPORTED_SUBTYPE
-    }
-
-    override fun createDecoder(format: Format, cryptoConfig: CryptoConfig?): AudioDekSimpleDecoder {
-        try {
-            return AudioDekSimpleDecoder(format.initializationData)
-        } catch (e: AudioDekAlacException) {
             throw AudioDekDecoderException(e.message ?: "ALAC cookie is not valid", e)
         }
+        if (!sinkSupportsFormat(outputFormat(config))) {
+            throw AudioDekDecoderException("The audio output does not take ${config.bitDepth}-bit ${config.channels}-channel PCM at ${config.sampleRate} Hz")
+        }
+        return AudioDekSimpleDecoder(config)
     }
 
     override fun getOutputFormat(decoder: AudioDekSimpleDecoder): Format = outputFormat(decoder.frameDecoder.config)
