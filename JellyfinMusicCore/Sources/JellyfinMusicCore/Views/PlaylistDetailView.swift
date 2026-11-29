@@ -461,8 +461,9 @@ public struct PlaylistDetailView: View {
     // MARK: Body
 
     public var body: some View {
-        VStack(spacing: 0) {
+        HeaderedPage {
             PageHeader(nil, onBack: { dismiss() }) { headerActions }
+        } content: {
             // A ZStack, not a Group: the load below must not start again each
             // time the page goes in or out of edit mode.
             ZStack {

@@ -50,12 +50,13 @@ public struct LibraryView: View {
     // MARK: Body
 
     public var body: some View {
-        VStack(spacing: 0) {
+        HeaderedPage {
             PageHeader("Library") { controls }
             TetsubiTabs(LibraryTab.allCases.map(\.rawValue),
                         selection: Binding(get: { tab.index },
                                            set: { viewModel?.tab = LibraryTab.allCases[$0] }))
             if !NetworkMonitor.shared.isConnected { Banner.offline }
+        } content: {
             Group {
                 if let model = viewModel {
                     switch tab {

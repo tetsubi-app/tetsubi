@@ -229,6 +229,58 @@ public extension PageHeader where Actions == EmptyView {
     }
 }
 
+/// A page: `header` (its `PageHeader`, and anything else that stays put above
+/// the scrolling part: tabs, a search field, a banner) pinned over `content`
+/// on a blurred bar. Scroll views in `content` start below the header and
+/// scroll up beneath it, showing through. The bar's material runs on up to
+/// the top of the screen or window (behind the status bar, or the Mac's
+/// close, minimise and zoom buttons: its window has no title bar), while the
+/// header itself stays below that. Everything else in `content` (an empty
+/// state, the A to Z strip) is laid out below the header.
+public struct HeaderedPage<Header: View, Content: View>: View {
+    private let header: Header
+    private let content: Content
+
+    @Environment(\.windowWidthClass) private var windowClass
+    @Environment(\.windowWidth) private var windowWidth
+
+    public init(@ViewBuilder header: () -> Header, @ViewBuilder content: () -> Content) {
+        self.header = header()
+        self.content = content()
+    }
+
+    public var body: some View {
+        // Filling the page keeps the bar at the top when the content is small
+        // (a spinner), and the content under it rather than centred.
+        VStack(spacing: 0) { content }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 0) { header }
+                    .frame(maxWidth: .infinity)
+                    .background {
+                        // Ignoring the safe area takes the material to the top edge
+                        // (and to the screen's sides on an iPhone on its side).
+                        Rectangle().fill(.ultraThinMaterial)
+                            .overlay(alignment: .bottom) { Hairline() }
+                            .padding(.horizontal, -barOverflow)
+                            .ignoresSafeArea()
+                    }
+            }
+    }
+
+    /// The Mac's very wide windows: the bar spans the column beside the
+    /// sidebar, not just the centred page (`MacShellLogic.headerBarOverflow`).
+    private var barOverflow: CGFloat {
+        #if os(macOS)
+        MacShellLogic.headerBarOverflow(
+            windowWidth: windowWidth,
+            navigationWidth: MacShellLogic.navigationWidth(for: windowClass).scaled)
+        #else
+        0
+        #endif
+    }
+}
+
 /// A detail page's big title (28 bold) in the content, under the header's back control.
 public struct PageTitle: View {
     let title: String

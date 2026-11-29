@@ -123,8 +123,9 @@ public struct SettingsView: View {
         let available = SettingsCategory.available(hasDownloads: downloadManager != nil)
         let selected = SettingsCategory.resolve(storedCategory, available: available)
         let split = SettingsCategory.usesSplit(windowClass: windowClass, paneWidth: paneWidth)
-        VStack(spacing: 0) {
+        HeaderedPage {
             PageHeader("Settings")
+        } content: {
             Group {
                 if split {
                     HStack(alignment: .top, spacing: 0) {

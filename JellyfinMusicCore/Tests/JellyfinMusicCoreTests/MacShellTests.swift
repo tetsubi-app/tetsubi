@@ -20,6 +20,21 @@ final class MacShellTests: XCTestCase {
         }
     }
 
+    func testTheHeaderBarSpansTheColumnBesideTheSidebar() {
+        func overflow(_ window: CGFloat) -> CGFloat {
+            MacShellLogic.headerBarOverflow(
+                windowWidth: window,
+                navigationWidth: MacShellLogic.navigationWidth(for: WindowWidthClass.of(width: window)))
+        }
+        // The page fills its column until the column passes 1600 pt.
+        XCTAssertEqual(overflow(500), 0)
+        XCTAssertEqual(overflow(1100), 0)
+        XCTAssertEqual(overflow(1840), 0)
+        // Then the page is centred, and the bar runs out to the column's edges.
+        XCTAssertEqual(overflow(2100), 130)
+        XCTAssertEqual(MacShellLogic.headerBarOverflow(windowWidth: 2100, navigationWidth: 240 * 1.5), 70)
+    }
+
     func testATabIsBuiltWhenFirstSelectedAndThenKept() {
         var alive = MacShellLogic.alive([], selected: .home)
         XCTAssertEqual(alive, [.home])

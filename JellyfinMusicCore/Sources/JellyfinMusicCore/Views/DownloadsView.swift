@@ -46,10 +46,11 @@ public struct DownloadsView: View {
     // MARK: - Body
 
     public var body: some View {
-        VStack(spacing: 0) {
+        HeaderedPage {
             PageHeader("Downloads") {
                 if let mgr = downloadManager, hasDownloads(mgr) { editButton }
             }
+        } content: {
             if let mgr = downloadManager,
                !(mgr.activeDownloads.isEmpty && mgr.completedAlbumIDs.isEmpty && mgr.playlists.manifests.isEmpty) {
                 page(mgr)

@@ -468,7 +468,7 @@ public struct AlbumDetailView: View {
     // MARK: Body
 
     public var body: some View {
-        VStack(spacing: 0) {
+        HeaderedPage {
             PageHeader(nil, onBack: { dismiss() }) {
                 HeaderMenuButton("More", enabled: viewModel.hasPlayer) {
                     QueueMenuItems { viewModel.queue($0) }
@@ -477,6 +477,7 @@ public struct AlbumDetailView: View {
                 }
                 .accessibilityIdentifier("AlbumDetailView.moreMenu")
             }
+        } content: {
             DetailPage { metrics in
                 infoSection(metrics)
             } list: { _ in

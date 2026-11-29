@@ -313,8 +313,9 @@ struct ArtistAlbumsView: View {
 
     var body: some View {
         let albums = ArtistPage.ordered(albums)
-        VStack(spacing: 0) {
+        HeaderedPage {
             PageHeader(nil, onBack: { dismiss() }) { PageControls(density: true) }
+        } content: {
             DetailPage { metrics in
                 // Smaller than an album's cover and a lighter placeholder: many
                 // artists have no picture, and a big grey disc dominated the page.

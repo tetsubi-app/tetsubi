@@ -20,8 +20,9 @@ public struct EqualizerView: View {
             if embedded {
                 groups
             } else {
-                VStack(spacing: 0) {
+                HeaderedPage {
                     PageHeader("Equaliser", onBack: { dismiss() })
+                } content: {
                     ScrollView {
                         groups
                             .padding(.top, Spacing.s)

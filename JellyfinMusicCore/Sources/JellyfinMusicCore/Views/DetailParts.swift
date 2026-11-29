@@ -48,7 +48,8 @@ public struct DetailMetrics: Equatable {
 /// actions), then `list` (rows and shelves), then `after` (About), one scrolling
 /// column. Two panes: the info pane (320, scrolls on its own, `after` under it)
 /// on the left and the list on the right. The list's rows draw their own page
-/// margin. Put the page's `PageHeader` above it.
+/// margin. It is the content of a `HeaderedPage` whose header is the page's
+/// `PageHeader`; on the Mac each pane scrolls beneath that header.
 struct DetailPage<Info: View, ListContent: View, After: View>: View {
     private let info: (DetailMetrics) -> Info
     private let list: (DetailMetrics) -> ListContent

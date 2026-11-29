@@ -39,12 +39,13 @@ public struct HomeView: View {
     // MARK: Body
 
     public var body: some View {
-        VStack(spacing: 0) {
+        HeaderedPage {
             PageHeader("Home") {
                 if !isOffline {
                     HeaderIconButton("Refresh", systemImage: "arrow.clockwise") { viewModel?.refresh() }
                 }
             }
+        } content: {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     if isOffline {
@@ -218,9 +219,10 @@ struct FavouritesPage: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 0) {
+        HeaderedPage {
             PageHeader(nil, onBack: { dismiss() }) { LibraryView.favouritesControls(FavouritesOptions.shared) }
             PageTitle("Favourites")
+        } content: {
             FavouritesTabView(api: api)
         }
         .ownsItsHeader(isDetail: true)
@@ -243,11 +245,12 @@ struct RandomAlbumsView: View {
     static let fetchCount = 12
 
     var body: some View {
-        VStack(spacing: 0) {
+        HeaderedPage {
             PageHeader(nil, onBack: { dismiss() }) {
                 PageControls(density: true, shuffle: { Task { await load() } })
             }
             PageTitle("Random albums")
+        } content: {
             Group {
                 if !loaded {
                     LoadingSpinner().frame(maxHeight: .infinity, alignment: .top)

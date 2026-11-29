@@ -52,10 +52,11 @@ struct RecentlyPlayedView: View {
 
     var body: some View {
         let albums = shown
-        VStack(spacing: 0) {
+        HeaderedPage {
             PageHeader(nil, onBack: { dismiss() }) { PageControls(density: true) }
             PageTitle("Recently played")
             if isOffline { Banner.offline }
+        } content: {
             if albums.isEmpty, !loaded, !isOffline {
                 LoadingSpinner().frame(maxHeight: .infinity, alignment: .top)
             } else if albums.isEmpty {

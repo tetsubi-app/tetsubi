@@ -53,13 +53,19 @@ public struct SearchView: View {
     public var body: some View {
         Group {
             if let model = viewModel {
-                VStack(spacing: 0) {
-                    PageHeader("Search")
-                    searchField(model)
-                    if !model.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        FilterChips(SearchFilter.allCases, selected: filter, label: \.rawValue) { filter = $0 }
-                            .padding(.top, Spacing.m)
+                HeaderedPage {
+                    VStack(spacing: 0) {
+                        PageHeader("Search")
+                        searchField(model)
+                        if !model.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            FilterChips(SearchFilter.allCases, selected: filter, label: \.rawValue) { filter = $0 }
+                                .padding(.top, Spacing.m)
+                        }
                     }
+                    // The field or the chips end the header: this keeps them
+                    // off the bar's edge (it was the results' top padding).
+                    .padding(.bottom, Spacing.s)
+                } content: {
                     content(model)
                 }
                 // Downloads shown: back online, ask the server again.
@@ -136,7 +142,6 @@ public struct SearchView: View {
                     onlineResults(model)
                 }
             }
-            .padding(.top, Spacing.s)
             .padding(.bottom, Spacing.xl)
         }
         .scrollDismissesKeyboard(.immediately)
