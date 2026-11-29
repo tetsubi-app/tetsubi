@@ -35,3 +35,13 @@ Things decided to leave for later, with enough context to pick them up. Move an 
 **Open decisions for the owner:** the licence (and keeping Apple's Apache-2.0 attribution, `Kotlin/audiodek/NOTICE-ALAC.md`); a contribution policy; a check that the name audioDEK doesn't clash with anything; fuzz testing beyond the seeded corruption tests (a coverage-guided fuzzer); how to take vulnerability reports.
 
 **Why extraction is cheap:** the module boundary is already there. `:audiodek` has no Android, Media3, coroutines or Compose dependency, a small public API (`AudioDekAlacConfig`, `AudioDekAlacDecoder`, `AudioDekAlacException`, `AudioDekChannels`), its own tests, fixtures, README and notice, and the app depends on it only through `:shared` androidMain.
+
+## Two columns of tracks on a very wide detail page
+
+**Idea:** on an Album or Playlist page in a very wide window (an ultrawide display), flow the track list into two columns, so a track's title and its length are not a screen apart.
+
+**Why:** since 2026-11-29 pages fill the window and the track list takes all the room beside the info pane (`DetailLayout.infoPaneWidth(paneWidth:paneHeight:)`, Kotlin `detailInfoPaneWidth`). On a 3440 pt window the row is over 2000 pt long. Capping the list at 960 was tried first and left half the window empty, which was worse.
+
+**Sketch:** a second column once the list pane passes some width (about 1400), tracks split down the middle and reading down each column; disc headings, the playlist edit list and drag to reorder need thought, as `DetailPage`'s list is one lazy stack that each page fills.
+
+**Status:** parked on 2026-11-29 by the owner: leave the single full-width list for now.
