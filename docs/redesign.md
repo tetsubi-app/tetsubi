@@ -12,7 +12,7 @@ One consistent layout system for every platform. Same features as before; this c
 
 Desktop windows go down to 360 x 480, remember size and position, and pick the class from the window width, not the platform. (Done already: min size, persistence, width-based `isWide`; Mac compact bottom bar.)
 
-Content max width 1600, then centred. No 720 dp "islands".
+Content fills the room beside the navigation at every width (no cap, no 720 dp "islands"): grids and shelves take more columns in a very wide window. On a two-pane detail page the info pane (and its cover) grows with the window: 28% of the page from 320 up to 640, and no more than half the page's height; the track list takes all the room beside it. Settings' detail pane keeps to a readable width. It was capped at 1600 and centred, which left most of an ultrawide window empty.
 
 ## 2. Navigation shell
 
@@ -28,7 +28,7 @@ Content max width 1600, then centred. No 720 dp "islands".
 
 columns = max(2, floor((contentWidth + gutter) / (minCard + gutter))); card width = (contentWidth - (columns-1) * gutter) / columns; cards fill their column. contentWidth = window/pane width minus 2 x page margin.
 
-Density (global, remembered, one setting for every grid): **S** minCard 104, **M** 148 (default), **L** 200.
+Density (global, remembered, one setting for every grid): **S** minCard 104, **M** 148 (default), **L** 200. On the Mac the minimum card is multiplied by the window's type scale (`UIScale`, 1.0 to 1.6), so covers grow with the text under them in a big window instead of staying small beneath enlarged titles.
 Resulting columns (content width = window or pane width minus the page margins; window 390 / 754 / 1280 with rail and sidebar gives content 358 / 658 / 976): M = 2 / 4 / 5, S = 3 / 5 / 8, L = 2 / 3 / 4.
 
 - **A-Z strip** (Library sorted by name/artist): 22 wide, over the right edge. The grid's end margin is max(page margin, 22 + **8** gap) = 30 on Compact and Medium, 32 on Expanded, so cards never touch the strip: contentWidth = pane - margin - max(margin, 30). Compact 390 -> 344 content (still 2 columns). List view keeps the same 30 at the end.
