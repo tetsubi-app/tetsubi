@@ -242,6 +242,13 @@ class DirectPlayAndStallTest {
     }
 
     @Test
+    fun aGaplessJoinKeepsTheWatchdogWatching() {
+        assertTrue(StreamStall.soundingAfterTransition(automatic = true, playing = true), "the next track is already sounding")
+        assertFalse(StreamStall.soundingAfterTransition(automatic = true, playing = false), "the next track still has to buffer")
+        assertFalse(StreamStall.soundingAfterTransition(automatic = false, playing = true), "a skip starts a new stream")
+    }
+
+    @Test
     fun growthIsTimedFromTheLastIncrease() {
         val growth = BufferGrowth()
         assertEquals(0, growth.sinceGrowth("a@0", 10_000, now = 1_000))

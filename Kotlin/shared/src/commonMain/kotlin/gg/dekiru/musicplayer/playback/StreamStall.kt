@@ -87,6 +87,15 @@ object StreamStall {
     /** Whether a buffered position (absolute, in the track) is at its end. */
     fun reachedEnd(bufferedEndMillis: Long, durationMillis: Long): Boolean =
         durationMillis > 0 && bufferedEndMillis >= durationMillis - END_MARGIN_MILLIS
+
+    /**
+     * Whether the item the player has just moved to has already made a sound.
+     * A gapless join (the queue moving on by itself while the player goes on
+     * playing) has: the player never reports "playing" again, so without this
+     * the watchdog would stop at the first track change. A skip, or a join
+     * that has to buffer first, has not until the player says it is playing.
+     */
+    fun soundingAfterTransition(automatic: Boolean, playing: Boolean): Boolean = automatic && playing
 }
 
 /**

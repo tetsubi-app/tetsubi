@@ -423,10 +423,11 @@ class Media3Engine(private val context: Context) : PlayerEngine {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             // A new queue (the controller knows where it starts) or a restarted stream.
             if (!isActive || reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED || restarting) return
-            hadPlayed = false
-            restoreOtherTracks()
             val automatic = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
                 reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+            // A gapless join goes on playing, and no "playing" event follows to say so.
+            hadPlayed = source === player && StreamStall.soundingAfterTransition(automatic, player.isPlaying)
+            restoreOtherTracks()
             // Skips and seeks are logged where they're asked for (seekWithin).
             if (automatic && source === player) beginStart(StreamStartLog.Reason.NEXT, alreadyPlaying = player.isPlaying)
             val entry = itemAt(source, source.currentMediaItemIndex)?.entryId
@@ -434,6 +435,8 @@ class Media3Engine(private val context: Context) : PlayerEngine {
             if (source !== player) refreshCastWindow()
             val index = queueIndexOf(entry)
             if (index >= 0) listener?.onIndexChanged(index, automatic)
+            // The watchdog starts or stops with the new item (a direct track joined by a converted one, or the reverse).
+            updateStarting()
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
