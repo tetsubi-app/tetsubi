@@ -7,8 +7,23 @@ import SwiftUI
 /// When a detail page has two panes, and how big its art is. Pure, so it can be
 /// tested; the same rule as Kotlin's `DetailPage`.
 public enum DetailLayout {
-    /// The info pane's width on a two-pane page.
+    /// The info pane's width on a two-pane page: at least this.
     public static let infoPaneWidth: CGFloat = 320
+    /// In a big window the info pane (and the cover, which is as wide) grows
+    /// to this share of the page, up to `infoPaneMaxWidth`, and to no more
+    /// than this share of the page's height, so the title and buttons under
+    /// the cover stay in view.
+    public static let infoPaneShare: CGFloat = 0.28
+    public static let infoPaneMaxWidth: CGFloat = 640
+    public static let infoPaneHeightShare: CGFloat = 0.5
+
+    /// The info pane's width for a page of this size (height 0: not measured
+    /// yet, so not counted). The list takes all the room beside it.
+    public static func infoPaneWidth(paneWidth: CGFloat, paneHeight: CGFloat) -> CGFloat {
+        var width = min(paneWidth * infoPaneShare, infoPaneMaxWidth)
+        if paneHeight > 0 { width = min(width, paneHeight * infoPaneHeightShare) }
+        return max(infoPaneWidth, width.rounded(.down))
+    }
     /// A medium page gets two panes once the page itself is this wide.
     public static let twoPaneFromWidth: CGFloat = 900
     /// The stacked page's cover: at most this on compact, and on medium.
@@ -57,6 +72,7 @@ struct DetailPage<Info: View, ListContent: View, After: View>: View {
 
     @Environment(\.windowWidthClass) private var windowClass
     @State private var paneWidth: CGFloat = 0
+    @State private var paneHeight: CGFloat = 0
 
     init(@ViewBuilder info: @escaping (DetailMetrics) -> Info,
          @ViewBuilder list: @escaping (DetailMetrics) -> ListContent,
@@ -71,19 +87,20 @@ struct DetailPage<Info: View, ListContent: View, After: View>: View {
         let twoPane = DetailLayout.isTwoPane(windowClass: windowClass, paneWidth: paneWidth)
         Group {
             if twoPane {
-                let metrics = DetailMetrics(twoPane: true, artSize: DetailLayout.infoPaneWidth)
+                let infoWidth = DetailLayout.infoPaneWidth(paneWidth: paneWidth, paneHeight: paneHeight)
+                let metrics = DetailMetrics(twoPane: true, artSize: infoWidth)
                 HStack(alignment: .top, spacing: 0) {
                     ScrollView {
                         VStack(alignment: .leading, spacing: Spacing.l) {
                             info(metrics)
                             after
                         }
-                        .frame(width: DetailLayout.infoPaneWidth, alignment: .leading)
+                        .frame(width: infoWidth, alignment: .leading)
                         .padding(.leading, margin)
                         .padding(.top, Spacing.s)
                         .padding(.bottom, Spacing.xxl)
                     }
-                    .frame(width: DetailLayout.infoPaneWidth + margin)
+                    .frame(width: infoWidth + margin)
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 0) { list(metrics) }
                             .padding(.top, Spacing.s)
@@ -105,12 +122,14 @@ struct DetailPage<Info: View, ListContent: View, After: View>: View {
                             .padding(.horizontal, margin)
                             .padding(.vertical, Spacing.l)
                     }
+                    // As the two panes: the art keeps clear of the pinned bar's edge.
+                    .padding(.top, Spacing.s)
                     .padding(.bottom, Spacing.xxl)
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { paneWidth = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { paneWidth = $0.width; paneHeight = $0.height }
     }
 }
 

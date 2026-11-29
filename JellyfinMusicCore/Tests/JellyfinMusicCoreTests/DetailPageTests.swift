@@ -46,4 +46,18 @@ final class DetailPageTests: XCTestCase {
         XCTAssertEqual(ArtistAlbumsView.albumCount(1), "1 album")
         XCTAssertEqual(ArtistAlbumsView.albumCount(12), "12 albums")
     }
+
+    func testTheInfoPaneGrowsInABigWindowButNotPastHalfItsHeight() {
+        // The default Mac window beside the sidebar, and an iPad: the 320 it always was.
+        XCTAssertEqual(DetailLayout.infoPaneWidth(paneWidth: 860, paneHeight: 700), 320)
+        XCTAssertEqual(DetailLayout.infoPaneWidth(paneWidth: 1126, paneHeight: 1000), 320)
+        // Bigger windows: 28% of the page, up to 640.
+        XCTAssertEqual(DetailLayout.infoPaneWidth(paneWidth: 1800, paneHeight: 1200), 504)
+        XCTAssertEqual(DetailLayout.infoPaneWidth(paneWidth: 3056, paneHeight: 1400), 640)
+        // Wide but short: the cover leaves room for the title and buttons under it.
+        XCTAssertEqual(DetailLayout.infoPaneWidth(paneWidth: 3056, paneHeight: 900), 450)
+        XCTAssertEqual(DetailLayout.infoPaneWidth(paneWidth: 3056, paneHeight: 500), 320)
+        // Not measured yet: the height is not counted.
+        XCTAssertEqual(DetailLayout.infoPaneWidth(paneWidth: 3056, paneHeight: 0), 640)
+    }
 }
