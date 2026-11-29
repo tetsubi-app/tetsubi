@@ -7,8 +7,11 @@ import SwiftUI
 /// The grid's maths, pure so it can be tested. Same rules as Kotlin's `CardGrid.kt`.
 public enum CardGridLayout {
     /// Columns for a content width (inside the page margins): `max(2, floor((w + g) / (min + g)))`.
-    public static func columns(contentWidth: CGFloat, density: Density, gutter: CGFloat) -> Int {
-        max(2, Int(((contentWidth + gutter) / (density.minCard + gutter)).rounded(.down)))
+    /// `scale` is the Mac's `UIScale` factor (1 elsewhere): the smallest card
+    /// grows with the type under it, so a big window gets bigger covers, not
+    /// ever more small ones under large titles.
+    public static func columns(contentWidth: CGFloat, density: Density, gutter: CGFloat, scale: CGFloat = 1) -> Int {
+        max(2, Int(((contentWidth + gutter) / (density.minCard * scale + gutter)).rounded(.down)))
     }
 
     /// Clear space kept between the grid and the A to Z strip.
@@ -67,12 +70,13 @@ public struct CardMetrics: Equatable, Sendable {
     public var listColumns: Int
 
     /// The grid for a pane `paneWidth` wide (floored at 1 pt).
-    public init(paneWidth: CGFloat, windowClass: WindowWidthClass, density: Density, endInset: CGFloat = 0) {
+    public init(paneWidth: CGFloat, windowClass: WindowWidthClass, density: Density, endInset: CGFloat = 0,
+                scale: CGFloat = 1) {
         let pane = max(1, paneWidth)
         margin = windowClass.pageMargin
         gutter = windowClass.gutter
         contentWidth = max(1, CardGridLayout.contentWidth(paneWidth: pane, margin: margin, endInset: endInset))
-        columns = CardGridLayout.columns(contentWidth: contentWidth, density: density, gutter: gutter)
+        columns = CardGridLayout.columns(contentWidth: contentWidth, density: density, gutter: gutter, scale: scale)
         cardWidth = max(1, CardGridLayout.cardWidth(contentWidth: contentWidth, columns: columns, gutter: gutter))
         listColumns = CardGridLayout.listColumns(paneWidth: pane - (endInset > 0 ? endInset + CardGridLayout.stripGap : 0))
     }
@@ -118,7 +122,8 @@ public struct CardGrid<Content: View>: View {
 
     public var body: some View {
         let metrics = CardMetrics(paneWidth: paneWidth, windowClass: windowClass,
-                                  density: DensityStore.shared.density, endInset: endInset)
+                                  density: DensityStore.shared.density, endInset: endInset,
+                                  scale: UIScale.shared.factor)
         ScrollView {
             if let header { header }
             LazyVGrid(columns: metrics.gridItems, spacing: metrics.rowSpacing) {
@@ -153,7 +158,8 @@ public struct CardGridContent<Content: View>: View {
 
     public var body: some View {
         let metrics = CardMetrics(paneWidth: paneWidth, windowClass: windowClass,
-                                  density: DensityStore.shared.density, endInset: endInset)
+                                  density: DensityStore.shared.density, endInset: endInset,
+                                  scale: UIScale.shared.factor)
         LazyVGrid(columns: metrics.gridItems, spacing: metrics.rowSpacing) {
             content(metrics)
         }
@@ -181,18 +187,19 @@ public struct CardShelf<Item: Identifiable, Card: View>: View {
     }
 
     /// Card width for a pane (pure, for tests and for cards laid out by hand).
-    public static func cardWidth(paneWidth: CGFloat, windowClass: WindowWidthClass, density: Density) -> CGFloat {
+    public static func cardWidth(paneWidth: CGFloat, windowClass: WindowWidthClass, density: Density,
+                                 scale: CGFloat = 1) -> CGFloat {
         let margin = windowClass.pageMargin
         let gutter = windowClass.gutter
         let content = max(1, paneWidth - 2 * margin)
-        let columns = CardGridLayout.columns(contentWidth: content, density: density, gutter: gutter)
+        let columns = CardGridLayout.columns(contentWidth: content, density: density, gutter: gutter, scale: scale)
         return max(1, CardGridLayout.shelfCardWidth(contentWidth: content, columns: columns, gutter: gutter,
                                                     pageMargin: margin, peek: windowClass == .compact))
     }
 
     public var body: some View {
         let width = Self.cardWidth(paneWidth: max(paneWidth, 1), windowClass: windowClass,
-                                   density: DensityStore.shared.density)
+                                   density: DensityStore.shared.density, scale: UIScale.shared.factor)
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: windowClass.gutter) {
                 ForEach(items) { item in card(item, width) }

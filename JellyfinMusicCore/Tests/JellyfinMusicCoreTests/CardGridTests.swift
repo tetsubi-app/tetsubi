@@ -29,6 +29,21 @@ final class CardGridTests: XCTestCase {
         XCTAssertEqual(columns(976, .l, 20), 4)
     }
 
+    func testOnABigMacWindowTheCoversGrowWithTheType() {
+        // An ultrawide window: 3440 less the sidebar and margins, type at 1.6.
+        let content: CGFloat = 3440 - 240 * 1.6 - 64
+        let unscaled = CardGridLayout.columns(contentWidth: content, density: .m, gutter: 20)
+        let scaled = CardGridLayout.columns(contentWidth: content, density: .m, gutter: 20, scale: 1.6)
+        XCTAssertEqual(unscaled, 17)
+        XCTAssertEqual(scaled, 11)
+        // The card is at least the density's minimum times the scale, as the type under it is.
+        XCTAssertGreaterThanOrEqual(CardGridLayout.cardWidth(contentWidth: content, columns: scaled, gutter: 20), 148 * 1.6)
+        // At the default window (scale 1) nothing changes.
+        XCTAssertEqual(CardGridLayout.columns(contentWidth: 976, density: .m, gutter: 20, scale: 1), 5)
+        let metrics = CardMetrics(paneWidth: 1040, windowClass: .expanded, density: .m, scale: 1.6)
+        XCTAssertEqual(metrics.columns, 3)
+    }
+
     func testNeverFewerThanTwoColumns() {
         XCTAssertEqual(columns(200, .l, 12), 2)
         XCTAssertEqual(columns(0, .m, 12), 2)
