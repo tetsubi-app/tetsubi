@@ -80,5 +80,5 @@ Spacing: 4, 8, 12, 16, 24, 32 only. Radii: 6 (thumbs, track highlight), 10 (card
 ## 7. Principles / non-goals
 
 - No feature is removed. Maniac Mode, Quick Connect, equaliser, export grid, offline behaviour, Cast, Android widgets, CarPlay/Auto stay.
-- Parity: Kotlin first, then Swift; any gap is stated. iOS phone keeps the native `TabView` at the bottom; iPad and Mac use the Medium/Expanded rules. Mac compact keeps the custom bottom bar.
+- Parity: Kotlin first, then Swift; any gap is stated. iOS phone keeps the native `TabView` at the bottom; iPad and Mac use the Medium/Expanded rules: the Mac draws its own rail and sidebar (one shell at every width, so resizing rebuilds nothing), iPad uses the system's sidebar for both. Mac compact keeps the custom bottom bar.
 - Keep tests green; pull layout rules into pure functions (window class, columns, density) with unit tests.
