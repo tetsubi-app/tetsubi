@@ -190,7 +190,11 @@ fun DownloadsScreen(api: JellyfinApi, downloads: DownloadManager?, player: Playe
                 }
                 if (isEditing) {
                     // As the tab bar: navy at 85% with a hairline on top, content at the page margin.
-                    Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(TetsubiColors.background.copy(alpha = 0.85f))) {
+                    // The bar keeps clear of the navigation bar where the shell hasn't (a wide window with nothing playing).
+                    Column(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(TetsubiColors.background.copy(alpha = 0.85f))
+                            .padding(bottom = rememberBottomInset()),
+                    ) {
                         Box(Modifier.fillMaxWidth().height(0.5.dp).background(TetsubiColors.hairline))
                         PrimaryButton(
                             DownloadsText.removeLabel(selection.size), { confirmRemove = true },

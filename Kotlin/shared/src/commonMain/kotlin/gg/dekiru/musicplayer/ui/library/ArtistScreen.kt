@@ -143,7 +143,10 @@ fun ArtistScreen(
                 }
             } else {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = margin), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    ArtistInfoBlock(api, model, DetailMetrics(false, 160.dp), player, albums, prompt)
+                    // Centred as in the grid above, so the picture doesn't jump when the albums arrive.
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                        ArtistInfoBlock(api, model, DetailMetrics(false, 160.dp), player, albums, prompt)
+                    }
                     albumGrid()
                     info?.let { ArtistAbout(model.artist.name, it) }
                 }

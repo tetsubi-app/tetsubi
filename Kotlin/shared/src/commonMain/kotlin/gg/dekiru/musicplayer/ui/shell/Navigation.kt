@@ -98,6 +98,8 @@ internal fun NavRail(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier 
             .drawBehind { drawLine(TetsubiColors.hairline, Offset(size.width - 0.5f, 0f), Offset(size.width - 0.5f, size.height), 1f) }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start + WindowInsetsSides.Top + WindowInsetsSides.Bottom))
             .selectableGroup()
+            // A phone on its side is Medium but only about 360 dp high, less than the five destinations need.
+            .verticalScroll(rememberScrollState())
             .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -123,6 +125,15 @@ internal fun NavRail(selected: Tab, onSelect: (Tab) -> Unit, modifier: Modifier 
 
 /** How many playlists the sidebar lists before the rest (Library > Playlists). */
 const val SIDEBAR_PLAYLISTS = 6
+
+/** Opening a playlist from the sidebar. */
+object SidebarPlaylists {
+    /**
+     * Whether Library already shows just that playlist's page, so picking it again opens nothing.
+     * [libraryStack]: Library's pages from the first, each a playlist's id or null for any other page.
+     */
+    fun isShowing(libraryStack: List<String?>, playlistId: String): Boolean = libraryStack.singleOrNull() == playlistId
+}
 
 /**
  * Expanded: the 240 dp sidebar. Brand row, the five destinations (the open one blue-tinted with

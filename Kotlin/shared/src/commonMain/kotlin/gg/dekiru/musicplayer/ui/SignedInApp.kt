@@ -9,6 +9,7 @@ import gg.dekiru.musicplayer.ui.shell.BottomTabBar
 import gg.dekiru.musicplayer.ui.shell.NavRail
 import gg.dekiru.musicplayer.ui.shell.RailWidth
 import gg.dekiru.musicplayer.ui.shell.Sidebar
+import gg.dekiru.musicplayer.ui.shell.SidebarPlaylists
 import gg.dekiru.musicplayer.ui.shell.SidebarWidth
 import gg.dekiru.musicplayer.ui.shell.Tab
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,13 +18,11 @@ import gg.dekiru.musicplayer.ui.components.LocalPlayer
 import gg.dekiru.musicplayer.ui.components.PlayPrompt
 import gg.dekiru.musicplayer.ui.components.PlayPromptDialog
 import androidx.compose.runtime.CompositionLocalProvider
-import gg.dekiru.musicplayer.ui.components.GridTabIcon
 import gg.dekiru.musicplayer.ui.library.ArtistModel
 import gg.dekiru.musicplayer.ui.library.ArtistScreen
 import gg.dekiru.musicplayer.ui.library.LibraryModel
 import gg.dekiru.musicplayer.ui.library.LibraryScreen
 import gg.dekiru.musicplayer.ui.library.LibraryTab
-import gg.dekiru.musicplayer.ui.search.MagnifyingGlassIcon
 import gg.dekiru.musicplayer.ui.search.SearchHistory
 import gg.dekiru.musicplayer.ui.search.SearchModel
 import gg.dekiru.musicplayer.ui.search.SearchScreen
@@ -49,26 +48,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import gg.dekiru.musicplayer.ui.components.DownloadCircleIcon
-import gg.dekiru.musicplayer.ui.components.HouseIcon
 import gg.dekiru.musicplayer.ui.downloads.DownloadsScreen
 import gg.dekiru.musicplayer.ui.components.AlbumBackdrop
 import gg.dekiru.musicplayer.ui.nowplaying.NowPlayingBar
@@ -233,6 +220,18 @@ fun SignedInApp(session: AppSession, api: JellyfinApi) {
         tab = selected
     }
 
+    /**
+     * A playlist picked in the sidebar: it becomes Library's only page (as on the Mac and iPad), so
+     * picking one after another, or the same one again, never piles pages up.
+     */
+    fun openFromSidebar(playlist: JellyfinPlaylist) {
+        val stack = stacks.getValue(Tab.LIBRARY)
+        tab = Tab.LIBRARY
+        if (SidebarPlaylists.isShowing(stack.map { (it as? PlaylistPageEntry)?.model?.playlist?.id }, playlist.id)) return
+        while (stack.isNotEmpty()) pop(stack)
+        openPlaylist(playlist)
+    }
+
     DisposableEffect(api) { onDispose { stacks.values.forEach { stack -> stack.forEach { it.scope.cancel() } } } }
     BackHandler(enabled = stacks.getValue(tab).isNotEmpty() || tab != Tab.HOME) { back() }
 
@@ -266,7 +265,7 @@ fun SignedInApp(session: AppSession, api: JellyfinApi) {
                 WindowClass.Expanded -> {
                     LaunchedEffect(playlists) { if (!playlists.loaded) playlists.load() }
                     Sidebar(
-                        tab, onSelect = ::select, playlists = playlists.playlists, onOpenPlaylist = ::openPlaylist,
+                        tab, onSelect = ::select, playlists = playlists.playlists, onOpenPlaylist = ::openFromSidebar,
                         serverName = api.baseUrl.removePrefix("https://").removePrefix("http://"), online = network.online,
                     )
                 }
