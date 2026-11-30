@@ -29,7 +29,7 @@ jobs:
 
       # JDK 21: jpackage, and the jmods ProGuard reads (JDK 24+ builds may
       # leave them out, and ProGuard 7.8 can't read Java 26+ classes).
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
