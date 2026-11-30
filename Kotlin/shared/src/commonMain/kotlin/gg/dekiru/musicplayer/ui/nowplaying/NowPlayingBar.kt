@@ -101,7 +101,7 @@ fun NowPlayingBar(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                AlbumArt(api, track.artItemId, size = 44.dp, cornerRadius = 6.dp, maxWidth = ACCENT_ART_WIDTH, localPath = track.localArtPath)
+                AlbumArt(api, track.artItemId, size = 44.dp, cornerRadius = 6.dp, maxWidth = 100, localPath = track.localArtPath)
                 Column(Modifier.weight(1f)) {
                     Text(track.title, style = tetsubiType.rowTitle, color = TetsubiColors.textPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (player.trackFailed) {

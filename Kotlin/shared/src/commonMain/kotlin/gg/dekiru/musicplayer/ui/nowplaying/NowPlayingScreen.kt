@@ -201,7 +201,7 @@ fun NowPlayingScreen(
                             Column(
                                 Modifier.fillMaxSize().clip(shape).background(TetsubiColors.surface, shape)
                                     .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
-                            ) { QueueSection(api, player) }
+                            ) { QueueSection(api, player, accent) }
                         }
                     } else {
                         Box(Modifier.weight(1f))
@@ -216,7 +216,7 @@ fun NowPlayingScreen(
                 ) {
                     TopBar(player, onAddToPlaylist)
                     details(art)
-                    if (player.currentTrack != null) QueueSection(api, player)
+                    if (player.currentTrack != null) QueueSection(api, player, accent)
                 }
             }
         }

@@ -91,7 +91,7 @@ private val dim = TetsubiColors.textSecondary
  * Maniac Mode: read-only, with a note.
  */
 @Composable
-internal fun QueueSection(api: JellyfinApi, player: PlayerController) {
+internal fun QueueSection(api: JellyfinApi, player: PlayerController, accent: Color = TetsubiColors.blue) {
     val queue = player.playQueue
     val editor = remember(queue) { QueueEditor.from(queue) }
     val readOnly = QueueEditor.isReadOnly(player.maniacMode)
@@ -207,7 +207,7 @@ internal fun QueueSection(api: JellyfinApi, player: PlayerController) {
                         }
                         Removable(enabled = canEdit, modifier = place, onRemove = { player.removeFromQueue(listOf(id)) }) {
                             TrackRow(
-                                player, row,
+                                player, accent, row,
                                 drag = gestures,
                                 onClick = if (canEdit) ({ player.skipTo(id) }) else null,
                                 onRemove = if (canEdit && !swipesToRemove) ({ player.removeFromQueue(listOf(id)) }) else null,
@@ -381,6 +381,7 @@ private fun GroupHeader(
 @Composable
 private fun TrackRow(
     player: PlayerController,
+    accent: Color,
     row: QueueTrackRow,
     drag: DragHandlers?,
     onClick: (() -> Unit)?,
@@ -395,7 +396,8 @@ private fun TrackRow(
             Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(if (row.isCurrent) TetsubiColors.pinkTint else Color.Transparent, shape)
+                // The playing row's band is the cover's accent (as the seek bar and artist link), at a tint's strength.
+                .background(if (row.isCurrent) accent.copy(alpha = QueueEditor.BAND_ALPHA) else Color.Transparent, shape)
                 .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClickLabel = "Plays this track", onClick = onClick) else Modifier)
                 .then(if (drag != null) Modifier.dragAfterLongPress(handlers) else Modifier)
                 .padding(start = if (row.isCurrent) 8.dp else 0.dp, end = if (row.isCurrent) 8.dp else 0.dp, top = 8.dp, bottom = 8.dp)

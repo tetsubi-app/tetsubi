@@ -179,6 +179,9 @@ class QueueEditor(
         const val CLEAR_TITLE = "Clear the queue?"
         const val CLEAR_MESSAGE = "The current track keeps playing."
         const val NOW_PLAYING = "Now playing"
+
+        /** How strongly the cover's accent tints the playing row's band (as the app's other tints; iOS `bandOpacity`). */
+        const val BAND_ALPHA = 0.25f
         const val REPEATING_TRACK = "Repeating this track"
         const val THEN_REPEATS = "Then repeats from the start"
     }

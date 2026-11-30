@@ -19,8 +19,6 @@ import coil3.PlatformContext
 import coil3.compose.LocalPlatformContext
 import gg.dekiru.musicplayer.data.api.JellyfinApi
 import gg.dekiru.musicplayer.ui.TetsubiColors
-import gg.dekiru.musicplayer.logLine
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -38,28 +36,37 @@ internal fun samplePixels(image: ImageBitmap, side: Int = ArtPalette.SAMPLE_SIZE
     return IntArray(side * side).also { small.readPixels(it) }
 }
 
-/** What the accent work found for one picture, and why (for the `art accent:` log line). */
-internal data class AccentResolution(val color: ArtPalette.Rgb?, val reason: String, val sampled: Int)
+/**
+ * What the accent work found for one picture, and why (for the `art accent:` log line). [color] and
+ * [dim] are the picture's [ArtPalette.Tone]: the accent as the app draws it, and how far the backdrop is dimmed.
+ */
+internal data class AccentResolution(val color: ArtPalette.Rgb?, val reason: String, val sampled: Int, val dim: Double = 0.0)
 
-/** The accent for a picture's sampled [pixels] (null: the picture couldn't be had). Pure, so it is tested. */
+/** The accent and backdrop dimming for a picture's sampled [pixels] (null: the picture couldn't be had). Pure, so it is tested. */
 internal fun resolveArtAccent(pixels: IntArray?): AccentResolution {
     if (pixels == null) return AccentResolution(null, "noBitmap", 0)
-    val color = ArtPalette.accentColor(pixels)
-    return AccentResolution(color, if (color == null) "noSuitableColour" else "ok", pixels.size)
+    val tone = ArtPalette.tone(pixels)
+    return AccentResolution(tone.accent, if (tone.accent == null) "noSuitableColour" else "ok", pixels.size, tone.backdropDim)
 }
 
 private fun hex(value: Double): String = (value * 255).roundToInt().coerceIn(0, 255).toString(16).padStart(2, '0')
 
-/** `art accent: item=… source=file|server result=#RRGGBB|none reason=… sampled=…`: identifiers and numbers only. */
+/** A dim (0..1) to two decimals. */
+private fun hundredths(value: Double): String =
+    (value * 100).roundToInt().let { "${it / 100}.${(it % 100).toString().padStart(2, '0')}" }
+
+/** `art accent: item=… source=file|server result=#RRGGBB|none reason=… sampled=… dim=0.00`: identifiers and numbers only. */
 internal fun artAccentLine(itemId: String, fromFile: Boolean, r: AccentResolution): String =
     "art accent: item=$itemId source=${if (fromFile) "file" else "server"} " +
-        "result=${r.color?.let { "#" + hex(it.red) + hex(it.green) + hex(it.blue) } ?: "none"} reason=${r.reason} sampled=${r.sampled}"
+        "result=${r.color?.let { "#" + hex(it.red) + hex(it.green) + hex(it.blue) } ?: "none"} reason=${r.reason} sampled=${r.sampled} dim=${hundredths(r.dim)}"
 
 /**
- * The width the accent's picture is asked for at: the one the mini player shows, which is there
- * whenever something is loaded. A size of its own (it was 600) meant a second download per cover.
+ * The width the accent's picture is asked for at. Not the mini player's 100 px, though that one is
+ * already cached: the server's small picture is a different rendering, and a highlight that covers
+ * about 2% of a cover ([ArtPalette.MINIMUM_SHARE]) fell just under it there (1.8% against 2.1% at
+ * 600), so such covers lost their accent.
  */
-internal const val ACCENT_ART_WIDTH = 100
+internal const val ACCENT_ART_WIDTH = 600
 
 /** The accent worked out for one (item, file) pair; compared with the current pair so a late or stale one is never shown. */
 private data class ResolvedAccent(val itemId: String?, val localPath: String?, val color: Color?)
@@ -76,7 +83,8 @@ internal data class ArtAccentResult(val resolved: Boolean, val color: Color?)
  * as iOS. No colour while it is worked out, when the picture can't be had,
  * or when it has no suitable colour. It is never the previous track's
  * colour: a result only counts for the (id, path) it was worked out for.
- * Each resolution writes one `art accent:` log line.
+ * The colour is the cover's tone's ([artTone]), which the backdrop shares:
+ * on a light cover it is the accent made to stand out from the dimmed backdrop.
  */
 @Composable
 internal fun rememberArtAccentResult(api: JellyfinApi, itemId: String?, localPath: String? = null): ArtAccentResult {
@@ -87,18 +95,8 @@ internal fun rememberArtAccentResult(api: JellyfinApi, itemId: String?, localPat
             resolved = ResolvedAccent(null, localPath, null)
             return@LaunchedEffect
         }
-        // The mini player's own picture, so normally already cached; it is sampled far smaller anyway.
-        val url = localPath ?: api.imageUrl(itemId, ACCENT_ART_WIDTH)
-        val pixels = try {
-            loadReadableArt(context, url, api.authorizationHeader())?.let { samplePixels(it) }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
-        }
-        val result = withContext(Dispatchers.Default) { resolveArtAccent(pixels) }
-        logLine("Tetsubi", artAccentLine(itemId, localPath != null, result))
-        resolved = ResolvedAccent(itemId, localPath, result.color?.let { Color(it.red.toFloat(), it.green.toFloat(), it.blue.toFloat()) })
+        val accent = artTone(context, api, itemId, localPath)?.accent
+        resolved = ResolvedAccent(itemId, localPath, accent?.let { Color(it.red.toFloat(), it.green.toFloat(), it.blue.toFloat()) })
     }
     return resolved?.takeIf { it.itemId == itemId && it.localPath == localPath }
         ?.let { ArtAccentResult(true, it.color) } ?: ArtAccentResult(false, null)
@@ -131,7 +129,10 @@ fun resolveAccent(art: Color?): Color = art ?: TetsubiColors.blue
 suspend fun loadArtImage(context: PlatformContext, url: String, authorization: String): ImageBitmap? =
     loadReadableArt(context, url, authorization)
 
-/** The art's key colour, worked out exactly as Now Playing does; null when it has none. */
+/**
+ * The art's key colour as picked; null when it has none. For the home-screen widget, as iOS's:
+ * it draws on its own background, not on the app's dimmed backdrop, so it does not take the tone's accent.
+ */
 suspend fun artAccent(image: ImageBitmap): ArtPalette.Rgb? =
-    withContext(Dispatchers.Default) { resolveArtAccent(samplePixels(image)).color }
+    withContext(Dispatchers.Default) { ArtPalette.accentColor(samplePixels(image)) }
 
