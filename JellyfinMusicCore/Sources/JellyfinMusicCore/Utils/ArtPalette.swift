@@ -1,6 +1,7 @@
 // MARK: - ArtPalette — an accent colour picked from album art
 
 import CoreGraphics
+import Foundation
 
 /// Picks colours from album art, e.g. to tint controls to match it.
 public enum ArtPalette {
@@ -43,6 +44,18 @@ public enum ArtPalette {
         func hueDistance(to other: RGB) -> Double {
             let d = abs(hue - other.hue)
             return min(d, 1 - d) * 2
+        }
+
+        /// Relative luminance as WCAG defines it: 0 (black) ... 1 (white).
+        var luminance: Double {
+            func linear(_ c: Double) -> Double { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+            return 0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue)
+        }
+
+        /// This colour with `amount` (0...1) of `other` mixed in, as drawing `other` over it at that opacity.
+        func mixed(with other: RGB, amount: Double) -> RGB {
+            RGB(red: red + (other.red - red) * amount, green: green + (other.green - green) * amount,
+                blue: blue + (other.blue - blue) * amount)
         }
 
         /// The same hue, lifted to at least `minimum` brightness.
@@ -115,6 +128,93 @@ public enum ArtPalette {
         let c = swatch.color
         let contrast = (1 - main.saturation) + main.saturation * c.hueDistance(to: main)
         return contrast * contrast * c.saturation * c.brightness * swatch.share.squareRoot()
+    }
+
+    // MARK: Light covers
+
+    /// What a cover asks of the screen behind and around it: the accent, and
+    /// how much the blurred cover behind the pages must be dimmed.
+    public struct Tone: Equatable, Sendable {
+        /// The accent, already lightened where the dimmed backdrop needs it. Nil: none (brand blue).
+        public let accent: RGB?
+        /// Opacity (0...`maximumBackdropDim`) of the app's navy drawn over the blurred cover. 0 for a dark cover.
+        public let backdropDim: Double
+    }
+
+    /// The app's background navy, which the backdrop is dimmed with.
+    static let backdropColor = RGB(red: 0, green: 11.0 / 255, blue: 37.0 / 255)
+    /// The blurred cover behind the pages is dimmed until it is no lighter
+    /// than this (a grey of about 38%), so white text keeps at least 6:1 on
+    /// it and a coloured accent can reach 3:1 without turning white. The app
+    /// is dark only: a pale cover otherwise makes a pale backdrop, and the
+    /// white titles, grey captions and the accent all fade into it.
+    static let maximumBackdropLuminance = 0.12
+    static let maximumBackdropDim = 0.85
+    /// Dimming and lightening go in steps of this, so both platforms land on the same value.
+    static let toneStep = 0.05
+    /// On a dimmed backdrop the accent should have this contrast with it.
+    static let accentContrast = 3.0
+    /// The most white ever mixed into an accent. Little, and only as a last
+    /// resort: white takes the colour out (a red turned peach), so the accent
+    /// is first made as bright as its hue goes and the backdrop dimmed further.
+    static let maximumAccentLift = 0.25
+
+    /// The colour the blurred cover is taken to be: its average, or its
+    /// commonest colour where that is lighter (a pale cover with a dark figure
+    /// blurs to mostly the pale).
+    static func backdropReference(of swatches: [Swatch]) -> RGB? {
+        guard let main = swatches.first?.color else { return nil }
+        let total = swatches.reduce(0) { $0 + $1.share }
+        guard total > 0 else { return main }
+        func avg(_ channel: (RGB) -> Double) -> Double { swatches.reduce(0) { $0 + channel($1.color) * $1.share } / total }
+        let mean = RGB(red: avg(\.red), green: avg(\.green), blue: avg(\.blue))
+        return main.luminance > mean.luminance ? main : mean
+    }
+
+    /// The least dimming (from `atLeast` up) that brings `reference` down to `luminance`.
+    static func dim(of reference: RGB, to luminance: Double, atLeast: Double = 0) -> Double {
+        let steps = Int((maximumBackdropDim / toneStep).rounded())
+        for step in Int((atLeast / toneStep).rounded())...steps {
+            let dim = Double(step) * toneStep
+            if reference.mixed(with: backdropColor, amount: dim).luminance <= luminance { return dim }
+        }
+        return maximumBackdropDim
+    }
+
+    /// The least dimming that brings the backdrop down to `maximumBackdropLuminance`: 0 for a dark cover.
+    static func backdropDim(for swatches: [Swatch]) -> Double {
+        guard let reference = backdropReference(of: swatches) else { return 0 }
+        return dim(of: reference, to: maximumBackdropLuminance)
+    }
+
+    /// The accent and the backdrop's dimming for these swatches. A cover that
+    /// needs no dimming keeps its accent exactly as picked. On a lighter one
+    /// the accent keeps its hue: it is made as bright as that hue goes, and
+    /// the backdrop is dimmed further until the two are `accentContrast`
+    /// apart (a red or a blue is dark even at full brightness, so it gets a
+    /// darker backdrop, not a paler red). Only if that is still not enough is
+    /// a little white mixed in.
+    static func tone(in swatches: [Swatch]) -> Tone {
+        let base = backdropDim(for: swatches)
+        guard let accent = accentColor(in: swatches) else { return Tone(accent: nil, backdropDim: base) }
+        guard base > 0, let reference = backdropReference(of: swatches) else { return Tone(accent: accent, backdropDim: base) }
+        func contrast(_ color: RGB, _ backdrop: Double) -> Double { (color.luminance + 0.05) / (backdrop + 0.05) }
+        let full = accent.brightened(to: 1)
+        let wanted = min(maximumBackdropLuminance, (full.luminance + 0.05) / accentContrast - 0.05)
+        let dim = dim(of: reference, to: wanted, atLeast: base)
+        let backdrop = reference.mixed(with: backdropColor, amount: dim).luminance
+        if contrast(accent, backdrop) >= accentContrast { return Tone(accent: accent, backdropDim: dim) }
+        let white = RGB(red: 1, green: 1, blue: 1)
+        var lifted = full
+        for step in 0...Int((maximumAccentLift / toneStep).rounded()) {
+            lifted = full.mixed(with: white, amount: Double(step) * toneStep)
+            if contrast(lifted, backdrop) >= accentContrast { break }
+        }
+        return Tone(accent: lifted, backdropDim: dim)
+    }
+
+    public static func tone(of image: CGImage) -> Tone {
+        tone(in: swatches(of: image))
     }
 
     /// The image's colours, most common first. Pixels are grouped into

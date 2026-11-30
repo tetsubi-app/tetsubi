@@ -93,7 +93,7 @@ public struct NowPlayingView: View {
                 .listRowSeparator(.hidden)
                 .moveDisabled(true)
 
-                NowPlayingQueue(manager: manager, showsHeader: true)
+                NowPlayingQueue(manager: manager, showsHeader: true, accent: accent)
             }
             .nowPlayingList(bottom: Spacing.xl)
         }
@@ -123,7 +123,7 @@ public struct NowPlayingView: View {
                         .padding(.top, Spacing.m)
                         .padding(.bottom, Spacing.xs)
                     List {
-                        NowPlayingQueue(manager: manager, showsHeader: false)
+                        NowPlayingQueue(manager: manager, showsHeader: false, accent: accent)
                     }
                     .nowPlayingList(bottom: Spacing.s)
                 }
@@ -361,28 +361,30 @@ public struct NowPlayingView: View {
     /// The accent for progress, active toggle icons and the artist link: the art's colour, or brand blue.
     private var accent: Color { NowPlayingAccent.resolve(artAccent) }
 
-    /// Works out `artAccent` from the current album's art (the mini player's
-    /// picture, so normally no extra download).
+    /// Works out `artAccent` from the current album's art (`accentArtSize`).
     private func loadArtAccent() async {
         let accent = await Self.artAccent(for: manager)
         guard !Task.isCancelled else { return }
         withAnimation(.easeInOut(duration: 0.3)) { artAccent = accent }
     }
 
-    /// The size the mini players ask for their picture at. The accent is
-    /// worked out from the same one (it is sampled far smaller anyway), so it
-    /// is already cached: a size of its own (it was 600) meant a second
-    /// download per cover.
+    /// The size the mini players ask for their picture at.
     static let miniArtSize = 100
+
+    /// The size the accent's picture is asked for at. Not the mini player's
+    /// 100 px, though that one is already cached: the server's small picture
+    /// is a different rendering, and a highlight that covers about 2% of a
+    /// cover (`ArtPalette.minimumShare`) fell just under it there (1.8%
+    /// against 2.1% at 600), so such covers lost their accent.
+    static let accentArtSize = 600
 
     /// The key colour of the playing track's art (nil if it has none): the
     /// progress line and active buttons here, and the mini player's line.
     static func artAccent(for manager: PlayerManager) async -> Color? {
         guard let track = manager.currentTrack,
-              let request = manager.artRequest(for: track, size: miniArtSize),
-              let image = await ImageCache.load(request) else { return nil }
-        let rgb = await Task.detached(priority: .utility) { ArtPalette.accentColor(of: image) }.value
-        return rgb.map { Color(.sRGB, red: $0.red, green: $0.green, blue: $0.blue) }
+              let request = manager.artRequest(for: track, size: accentArtSize),
+              let rgb = await ArtToneStore.shared.tone(for: request)?.accent else { return nil }
+        return Color(.sRGB, red: rgb.red, green: rgb.green, blue: rgb.blue)
     }
 
     private var seekSection: some View {

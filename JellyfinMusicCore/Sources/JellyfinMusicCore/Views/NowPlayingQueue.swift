@@ -53,6 +53,11 @@ struct NowPlayingQueue: View {
     let manager: PlayerManager
     /// Put the "Queue" heading first (the compact list); the wide panel pins its own.
     var showsHeader = true
+    /// Now Playing's accent (the cover's colour, or brand blue): the playing row's band and icon.
+    var accent: Color = TetsubiColors.blue
+
+    /// How strongly the accent tints the playing row's band (as the app's other tints).
+    static let bandOpacity = 0.25
 
     // Wording (shared with Android/Linux).
     static let title = "Queue"
@@ -124,13 +129,14 @@ struct NowPlayingQueue: View {
 
     // MARK: - Rows
 
-    /// The playing track, pinned at the top, on the pink band.
+    /// The playing track, pinned at the top, on a band in the cover's accent
+    /// (as the seek bar and the artist link beside it).
     private func currentRow(_ entry: QueueEntry) -> some View {
         let track = manager.track(forEntry: entry)
         return HStack(spacing: Spacing.m) {
             Image(systemName: manager.isPlaying ? "waveform" : "pause.fill")
                 .font(TetsubiType.caption)
-                .foregroundStyle(TetsubiColors.pink)
+                .foregroundStyle(accent)
                 .frame(width: 18)
             VStack(alignment: .leading, spacing: 0) {
                 Text(track.title)
@@ -146,7 +152,8 @@ struct NowPlayingQueue: View {
         }
         .padding(.vertical, Spacing.s)
         .padding(.horizontal, Spacing.s)
-        .background(TetsubiColors.pinkTint, in: RoundedRectangle(cornerRadius: Radii.thumb))
+        .background(accent.opacity(Self.bandOpacity), in: RoundedRectangle(cornerRadius: Radii.thumb))
+        .animation(.easeInOut(duration: 0.3), value: accent)
         .accessibilityElement(children: .combine)
     }
 

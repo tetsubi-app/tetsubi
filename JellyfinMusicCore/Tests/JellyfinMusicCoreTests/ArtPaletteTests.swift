@@ -80,6 +80,67 @@ final class ArtPaletteTests: XCTestCase {
 }
 
 final class NowPlayingAccentTests: XCTestCase {
+    // Light covers: the backdrop is dimmed and the accent lightened to stand out from it.
+
+    private func swatch(_ r: Double, _ g: Double, _ b: Double, _ share: Double) -> ArtPalette.Swatch {
+        ArtPalette.Swatch(color: ArtPalette.RGB(red: r, green: g, blue: b), share: share)
+    }
+
+    func testADarkCoverIsNotDimmedAndKeepsItsAccent() {
+        // Deep red on black.
+        let swatches = [swatch(0.03, 0.03, 0.03, 0.8), swatch(0.25, 0.02, 0.02, 0.2)]
+        let tone = ArtPalette.tone(in: swatches)
+        XCTAssertEqual(tone.backdropDim, 0)
+        XCTAssertEqual(tone.accent, ArtPalette.accentColor(in: swatches))
+    }
+
+    func testAPaleCoverIsDimmedUntilWhiteTextAndTheAccentReadOnIt() {
+        // Cream with a small violet figure: the cover that showed the fault.
+        let swatches = [swatch(0.99, 0.98, 0.83, 0.72), swatch(0.69, 0.69, 0.54, 0.18),
+                        swatch(0.20, 0.20, 0.18, 0.07), swatch(0.50, 0.49, 0.95, 0.03)]
+        let tone = ArtPalette.tone(in: swatches)
+        XCTAssertGreaterThanOrEqual(tone.backdropDim, 0.65)
+        let reference = ArtPalette.backdropReference(of: swatches)!
+        let backdrop = reference.mixed(with: ArtPalette.backdropColor, amount: tone.backdropDim).luminance
+        XCTAssertLessThanOrEqual(backdrop, ArtPalette.maximumBackdropLuminance)
+        // White text on it: at least 6:1.
+        XCTAssertGreaterThanOrEqual(1.05 / (backdrop + 0.05), 6)
+        // The violet stands out from it, and is still violet (not washed out with white).
+        let accent = try! XCTUnwrap(tone.accent)
+        XCTAssertGreaterThanOrEqual((accent.luminance + 0.05) / (backdrop + 0.05), 3)
+        XCTAssertGreaterThan(accent.blue, accent.red)
+        XCTAssertGreaterThanOrEqual(accent.saturation, 0.4)
+    }
+
+    func testARedAccentOnALightCoverStaysRedOnADarkerBackdrop() {
+        // White with red: a red is dark even at full brightness, and mixing white in made it peach.
+        let swatches = [swatch(0.98, 0.98, 0.98, 0.8), swatch(0.80, 0.18, 0.04, 0.2)]
+        let tone = ArtPalette.tone(in: swatches)
+        let accent = try! XCTUnwrap(tone.accent)
+        XCTAssertGreaterThanOrEqual(accent.red, 0.95)
+        XCTAssertLessThanOrEqual(accent.green, 0.45)
+        XCTAssertGreaterThanOrEqual(accent.saturation, 0.55)
+        // The backdrop is dimmed more than white text alone would need.
+        XCTAssertGreaterThan(tone.backdropDim, ArtPalette.backdropDim(for: swatches))
+        let backdrop = ArtPalette.backdropReference(of: swatches)!.mixed(with: ArtPalette.backdropColor, amount: tone.backdropDim).luminance
+        XCTAssertGreaterThanOrEqual((accent.luminance + 0.05) / (backdrop + 0.05), 2.5)
+    }
+
+    func testTheLighterOfTheAverageAndTheCommonestColourSetsTheDimming() {
+        // Half black, half white: the commonest is black, but the blur is grey.
+        let halves = [swatch(0, 0, 0, 0.51), swatch(1, 1, 1, 0.49)]
+        XCTAssertGreaterThan(ArtPalette.backdropDim(for: halves), 0)
+        // A white cover takes the most dimming there is.
+        XCTAssertEqual(ArtPalette.backdropDim(for: [swatch(1, 1, 1, 1)]), 0.65, accuracy: 0.0001)
+        XCTAssertEqual(ArtPalette.backdropDim(for: []), 0)
+    }
+
+    func testLuminanceIsTheWCAGOne() {
+        XCTAssertEqual(ArtPalette.RGB(red: 1, green: 1, blue: 1).luminance, 1, accuracy: 0.0001)
+        XCTAssertEqual(ArtPalette.RGB(red: 0, green: 0, blue: 0).luminance, 0, accuracy: 0.0001)
+        XCTAssertEqual(ArtPalette.RGB(red: 1, green: 0, blue: 0).luminance, 0.2126, accuracy: 0.0001)
+    }
+
     func testFallsBackToBrandBlueWithoutArt() {
         XCTAssertEqual(NowPlayingAccent.resolve(nil), TetsubiColors.blue)
     }

@@ -25,8 +25,11 @@ public struct AppBackgroundView: View {
     /// The current album art, once a track is loaded.
     private var artRequest: URLRequest? {
         guard let player = session.player, let track = player.currentTrack else { return nil }
-        return player.artRequest(for: track, size: 600)
+        return player.artRequest(for: track, size: NowPlayingView.accentArtSize)
     }
+
+    /// How far a light cover's blur is dimmed (`ArtPalette.Tone.backdropDim`); 0 until it is worked out.
+    private var dim: Double { ArtToneStore.shared.cached(for: artRequest)?.backdropDim ?? 0 }
 
     public var body: some View {
         // The aspect-filled images report their own (larger) size, which
@@ -44,6 +47,9 @@ public struct AppBackgroundView: View {
                     AuthenticatedImage(request: artRequest)
                         .blur(radius: 60)
                         .scaleEffect(1.4, anchor: .center)
+                    // A pale cover would make a pale backdrop, and the app's white
+                    // text and the accent fade into one: navy over it, as much as it needs.
+                    Color.appBackground.opacity(dim)
                     LinearGradient(
                         colors: [
                             Color.appBackground.opacity(0.7),
@@ -56,8 +62,16 @@ public struct AppBackgroundView: View {
                 }
             }
             .animation(.easeInOut(duration: 0.4), value: artRequest?.url)
+            .animation(.easeInOut(duration: 0.4), value: dim)
+            .task(id: artRequest?.url) {
+                if let artRequest { _ = await ArtToneStore.shared.tone(for: artRequest) }
+            }
             .clipped()
             .ignoresSafeArea()
+            // A backdrop never takes a click. The cover is scaled up past the page's
+            // edges, and clipping hides the overflow but does not stop it being hit:
+            // on the Mac it lay over the sidebar beside the page and swallowed its clicks.
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }
