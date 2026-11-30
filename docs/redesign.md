@@ -73,6 +73,7 @@ Resulting columns (content width = window or pane width minus the page margins; 
 Colours (dark only):
 - navy `#000B25` page background, over the app background image (`background.jpg`, cropped to fill, as `AppBackground` today).
 - blue `#039FD6` actions, links, selected nav, primary buttons, and the fallback for the art accent. Progress and toggle-on on Now Playing and the mini player use the art-derived accent instead (blue only when there is none); the artist link on Now Playing too.
+- The blurred album cover behind the pages is dimmed for light covers and the accent keeps its hue (`ArtPalette` tone, same numbers on both platforms): navy over the cover, in steps of 0.05 up to 0.85, until it is no lighter than luminance 0.12; a dark cover gets none and its accent as picked. On a dimmed cover the accent goes to full brightness, the backdrop is dimmed further until the two have 3:1 contrast, and only then is white mixed in, 25% at most.
 - pink `#AA5CC3` "current": current queue track, selected tab underline, now playing.
 - surface = white 8% (cards, bars, groups, mini player, sidebar), art placeholder = white 16%, blue tint = blue 20% (selected row/segment/nav item), pink tint = pink 25% (current track), hairline = white 12%.
 - bar (the pinned page header, Android and Linux) = navy 85% where it does not blur what is beneath it, navy 60% over the blur (`TetsubiColors.bar` / `barBlurred`). The tab bar and the Downloads edit bar are the same navy 85%.
