@@ -14,6 +14,7 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -86,7 +87,13 @@ class DownloadManagerTest {
         val runner = InProcessDownloadRunner(backgroundScope)
         val api = server.api(token = "tok", userId = "u1")
         s = Setup(server, dir, prefs, runner) {
-            DownloadManager(api, dir, DownloadSettings(prefs), backgroundScope, { s.metered }, runner, { s.clock }, playable = playable(), downloadable = downloadable ?: { playable() })
+            // Files and plans run on the test's own scheduler, not on real threads: `settle()` waits a fixed
+            // 100 ms of real time for those, which a busy machine can overrun (a test here failed once that way).
+            DownloadManager(
+                api, dir, DownloadSettings(prefs), backgroundScope, { s.metered }, runner, { s.clock },
+                ioDispatcher = StandardTestDispatcher(testScheduler),
+                playable = playable(), downloadable = downloadable ?: { playable() },
+            )
         }
         return s
     }
