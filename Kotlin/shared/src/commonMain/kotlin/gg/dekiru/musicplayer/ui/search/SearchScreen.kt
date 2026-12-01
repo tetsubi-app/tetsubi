@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.material3.Text
@@ -44,6 +45,8 @@ import gg.dekiru.musicplayer.data.models.JellyfinAlbum
 import gg.dekiru.musicplayer.data.models.JellyfinArtist
 import gg.dekiru.musicplayer.data.models.JellyfinPerson
 import gg.dekiru.musicplayer.data.models.JellyfinPlaylist
+import gg.dekiru.musicplayer.data.models.LengthSearch
+import gg.dekiru.musicplayer.data.models.LengthWindow
 import gg.dekiru.musicplayer.data.network.NetworkState
 import gg.dekiru.musicplayer.downloads.DownloadManager
 import gg.dekiru.musicplayer.downloads.LocalAlbum
@@ -90,7 +93,9 @@ import kotlinx.coroutines.flow.StateFlow
  * The Search tab (as iOS `SearchView`): a "Search" page header, the pill field, filter chips
  * (All, Albums, Artists, Playlists), then the results in the app's grid (album and artist cards;
  * playlists as rows, in two columns when wide), the recent searches while the box is empty, or a
- * hint. Offline: matching downloads (playlists, tap to open; albums, tap to play).
+ * hint. While the box is empty, "How long have you got?" comes first: pills that open the albums
+ * and playlists about that long ([LengthScreen]). Offline: matching downloads (playlists, tap to
+ * open; albums, tap to play).
  * The keyboard goes away on Search, on scrolling and on opening a result.
  */
 @Composable
@@ -105,6 +110,9 @@ fun SearchScreen(
     playlists: PlaylistsModel? = null,
     onOpenPlaylist: (JellyfinPlaylist) -> Unit = {},
     onOpenArtist: (JellyfinArtist) -> Unit = {},
+    /** "How long have you got?"; without it the section isn't shown. */
+    length: LengthModel? = null,
+    onOpenLength: (LengthWindow) -> Unit = {},
 ) {
     LaunchedEffect(model, network) { network.collect { model.networkChanged(it.online) } }
     val focus = LocalFocusManager.current
@@ -113,6 +121,7 @@ fun SearchScreen(
     val isDownloaded = rememberIsDownloaded(downloads)
     val prompt = LocalPlayPrompt.current
     var filter by rememberSaveable { mutableStateOf(SearchFilter.ALL) }
+    var askingLength by remember { mutableStateOf(false) }
     val margin = LocalWindowClass.current.pageMargin
 
     PageScaffold(header = {
@@ -140,11 +149,37 @@ fun SearchScreen(
                         onOpenPlaylist(playlist)
                     }, onPlay = { local ->
                         focus.clearFocus()
-                        play(local, player, prompt, onOpen)
+                        playAlbum(local.toJellyfinAlbum(), player, prompt, onOpen)
                     },
+                    lengthSection = if (length == null) null else ({
+                        Column {
+                            SectionHeader(LengthSearch.SECTION_TITLE, horizontalPadding = 0.dp)
+                            LengthPills(
+                                selected = null,
+                                onPick = {
+                                    focus.clearFocus()
+                                    onOpenLength(it)
+                                },
+                                onOther = {
+                                    focus.clearFocus()
+                                    askingLength = true
+                                },
+                            )
+                        }
+                    }),
                 )
             }
         }
+    }
+    if (askingLength && length != null) {
+        LengthSheet(
+            length, downloads, network,
+            onShow = {
+                askingLength = false
+                onOpenLength(it)
+            },
+            onDismiss = { askingLength = false },
+        )
     }
 }
 
@@ -160,6 +195,7 @@ private fun LazyGridScope.content(
     onOpenArtist: (JellyfinArtist) -> Unit,
     onOpenPlaylist: (JellyfinPlaylist) -> Unit,
     onPlay: (LocalAlbum) -> Unit,
+    lengthSection: (@Composable () -> Unit)?,
 ) {
     when {
         model.isLoading -> fullWidthItem("loading") { LoadingSpinner() }
@@ -167,9 +203,16 @@ private fun LazyGridScope.content(
             val found = model.localPlaylistResults.takeIf { playlists != null && filter.showsPlaylists }.orEmpty()
             offlineResults(api, model, filter, metrics, downloads, playlists, found, onOpenPlaylist, onPlay)
         }
-        !model.hasSearched && model.recent.isNotEmpty() -> history(model)
-        !model.hasSearched -> fullWidthItem("hint") {
-            EmptyState("Search your library", message = SearchModel.EMPTY_HINT, icon = { MagnifyingGlassIcon(44.dp, TetsubiColors.textTertiary) })
+        !model.hasSearched -> {
+            // Only with nothing typed: gone as soon as typing starts.
+            if (lengthSection != null && model.query.isBlank()) fullWidthItem(SearchModel.LENGTH_KEY, lengthSection)
+            if (model.recent.isNotEmpty()) {
+                history(model)
+            } else {
+                fullWidthItem("hint") {
+                    EmptyState("Search your library", message = SearchModel.EMPTY_HINT, icon = { MagnifyingGlassIcon(44.dp, TetsubiColors.textTertiary) })
+                }
+            }
         }
         else -> {
             val albums = model.results.takeIf { filter.showsAlbums }.orEmpty()
@@ -200,19 +243,23 @@ private fun LazyGridScope.content(
     }
 }
 
-/** "Playlists (2)": rows as the Library's playlist list, each opening its page. Nothing when there are none. */
-private fun LazyGridScope.playlistSection(
+/**
+ * "Playlists (2)": rows as the Library's playlist list, each opening its page. Nothing when there are none.
+ * [length]: each row's running time on the right ("By length").
+ */
+internal fun LazyGridScope.playlistSection(
     api: JellyfinApi,
     model: PlaylistsModel?,
     found: List<JellyfinPlaylist>,
     metrics: CardMetrics,
     keyPrefix: String,
     onOpen: (JellyfinPlaylist) -> Unit,
+    length: ((JellyfinPlaylist) -> String)? = null,
 ) {
     if (model == null || found.isEmpty()) return
     headerItem("$keyPrefix-header") { SectionHeader(SearchModel.playlistsHeader(found.size), horizontalPadding = 0.dp) }
     rowItems(found, metrics, key = { "$keyPrefix-${it.id}" }) { playlist ->
-        PlaylistListRow(api, model, playlist, horizontalPadding = 0.dp, onOpen = { onOpen(playlist) })
+        PlaylistListRow(api, model, playlist, horizontalPadding = 0.dp, length = length?.invoke(playlist), onOpen = { onOpen(playlist) })
     }
 }
 
@@ -290,20 +337,19 @@ private fun LocalAlbum.toJellyfinAlbum() = JellyfinAlbum(
 )
 
 /**
- * Plays a download, opening Now Playing (as iOS); with more than the
- * playing album queued, asks first. No player here (the desktop): its
+ * Plays an album (a download offline, "Surprise me"), opening Now Playing (as iOS); with more
+ * than the playing album queued, asks first. No player here (the desktop): its
  * album page instead.
  */
-private fun play(album: LocalAlbum, player: PlayerController?, prompt: PlayPrompt, onOpen: (JellyfinAlbum) -> Unit) {
-    val jellyfinAlbum = album.toJellyfinAlbum()
-    if (player?.isSupported != true) return onOpen(jellyfinAlbum)
+internal fun playAlbum(album: JellyfinAlbum, player: PlayerController?, prompt: PlayPrompt, onOpen: (JellyfinAlbum) -> Unit) {
+    if (player?.isSupported != true) return onOpen(album)
     prompt.play(
         player,
         PlayChoice(
-            jellyfinAlbum.displayName,
-            replace = { player.play(jellyfinAlbum) },
-            playNext = { player.playNext(jellyfinAlbum) },
-            addToQueue = { player.addToQueue(jellyfinAlbum) },
+            album.displayName,
+            replace = { player.play(album) },
+            playNext = { player.playNext(album) },
+            addToQueue = { player.addToQueue(album) },
         ),
     )
 }

@@ -66,12 +66,17 @@ fun PlaylistList(api: JellyfinApi, model: PlaylistsModel, playlists: List<Jellyf
 @Composable
 fun PlaylistListRow(
     api: JellyfinApi, model: PlaylistsModel, playlist: JellyfinPlaylist, modifier: Modifier = Modifier,
-    horizontalPadding: Dp = gg.dekiru.musicplayer.ui.layout.LocalWindowClass.current.pageMargin, onOpen: () -> Unit,
+    horizontalPadding: Dp = gg.dekiru.musicplayer.ui.layout.LocalWindowClass.current.pageMargin,
+    /** The running time on the right, the song count alone under the name (Search's "By length" page). */
+    length: String? = null,
+    onOpen: () -> Unit,
 ) {
     // Long press or right-click: Play Next, Add to Queue.
     WithContextMenu(playlistQueueActions(playlist)) { openMenu ->
         ListRow(
-            title = playlist.displayName, subtitle = PlaylistsModel.summary(playlist),
+            title = playlist.displayName,
+            subtitle = if (length == null) PlaylistsModel.summary(playlist) else PlaylistsModel.songCount(playlist.songCount),
+            trailingMeta = length,
             art = { PlaylistArt(api, model, playlist, size = 40.dp, cornerRadius = Radii.thumb, maxWidth = 100) },
             horizontalPadding = horizontalPadding,
             modifier = modifier.menuClickable(onOpen, openMenu),

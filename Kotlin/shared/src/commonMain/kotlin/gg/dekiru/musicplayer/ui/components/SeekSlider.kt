@@ -36,6 +36,8 @@ fun SeekSlider(
     modifier: Modifier = Modifier,
     /** The progress colour: the art's accent on Now Playing and the mini player, brand blue elsewhere. */
     accent: Color = TetsubiColors.blue,
+    /** What the ends stand for: a share of the track by default, minutes for Search's "By length" slider. */
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val active = interaction.collectIsDraggedAsState().value || interaction.collectIsHoveredAsState().value ||
@@ -44,6 +46,7 @@ fun SeekSlider(
         value = value,
         onValueChange = onValueChange,
         onValueChangeFinished = onValueChangeFinished,
+        valueRange = valueRange,
         interactionSource = interaction,
         modifier = modifier,
         thumb = {

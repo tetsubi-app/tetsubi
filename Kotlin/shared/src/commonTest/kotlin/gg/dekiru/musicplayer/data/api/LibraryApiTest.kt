@@ -24,7 +24,7 @@ class LibraryApiTest {
         assertEquals("10000", q["limit"])
         assertEquals("DateAdded", q["SortBy"])
         assertEquals("Descending", q["SortOrder"])
-        assertEquals("AlbumArtists,Album,ProductionYear,PremiereDate", q["Fields"])
+        assertEquals("AlbumArtists,Album,ProductionYear,PremiereDate,CumulativeRunTimeTicks", q["Fields"])
     }
 
     @Test

@@ -113,3 +113,6 @@ val JellyfinAlbum.isMultiDisc: Boolean get() = discAlbums.size > 1
 
 /** The real albums behind this entry: its discs, or just itself. */
 val JellyfinAlbum.allDiscs: List<JellyfinAlbum> get() = discAlbums.ifEmpty { listOf(this) }
+
+/** The whole album's length: every disc's added up (0 when the server gave none). */
+val JellyfinAlbum.totalDurationSeconds: Long get() = allDiscs.sumOf { it.runTimeTicks ?: 0 } / 10_000_000

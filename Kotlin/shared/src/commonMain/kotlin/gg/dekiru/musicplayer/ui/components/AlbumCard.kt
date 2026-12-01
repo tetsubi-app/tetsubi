@@ -88,8 +88,9 @@ fun BoxScope.DownloadedBadge() {
 /**
  * An album card [width] wide (the grid's or shelf's column): cover, title, artist (or, with
  * [showsYear], the year, on an artist's page); an optional [badge] ("30 years ago") over the cover's
- * corner and a green tick when it is downloaded. A long press or right-click offers Play Next and
- * Add to Queue.
+ * corner and a green tick when it is downloaded. [lengthBadge] ("29 min") sits at the cover's
+ * bottom right, and the tick moves to the bottom left (Search's "By length" page only, as iOS). A long press or
+ * right-click offers Play Next and Add to Queue.
  */
 @Composable
 fun AlbumCard(
@@ -103,6 +104,7 @@ fun AlbumCard(
     isDownloaded: Boolean = false,
     showsYear: Boolean = false,
     titleLines: Int = 1,
+    lengthBadge: String? = null,
 ) {
     val pixels = artPixels(width)
     // Long press or right-click: Play Next, Add to Queue.
@@ -119,7 +121,23 @@ fun AlbumCard(
                             .padding(horizontal = 8.dp, vertical = 3.dp),
                     )
                 }
-                if (isDownloaded) DownloadedBadge()
+                if (lengthBadge.isNullOrEmpty()) {
+                    if (isDownloaded) DownloadedBadge()
+                } else {
+                    if (isDownloaded) {
+                        CheckCircleIcon(
+                            20.dp, TetsubiColors.green,
+                            Modifier.align(Alignment.BottomStart).padding(6.dp).semantics { contentDescription = "Downloaded" },
+                        )
+                    }
+                    Text(
+                        lengthBadge, color = TetsubiColors.textPrimary, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd).padding(6.dp)
+                            .background(TetsubiColors.navy.copy(alpha = 0.78f), RoundedCornerShape(Radii.FULL_PERCENT))
+                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                    )
+                }
             },
         ) { corner -> AlbumArt(api, album.id, size = width, cornerRadius = corner, maxWidth = pixels, localPath = localArtPath) }
     }

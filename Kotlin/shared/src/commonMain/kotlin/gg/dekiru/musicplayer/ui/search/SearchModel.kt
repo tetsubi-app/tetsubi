@@ -180,6 +180,9 @@ class SearchModel(
 
         fun recentKey(term: String): String = "recent-term:$term"
 
+        /** Grid key of "How long have you got?", above the recent searches. */
+        const val LENGTH_KEY = "by-length"
+
         fun playlistsHeader(playlists: Int): String = "Playlists ($playlists)"
 
         fun artistsHeader(artists: Int): String = "Artists ($artists)"

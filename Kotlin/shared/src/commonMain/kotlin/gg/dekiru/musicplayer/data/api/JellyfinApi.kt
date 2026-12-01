@@ -186,14 +186,14 @@ class JellyfinApi(
         ).items
     }
 
-    /** Every album (for On This Day, which filters by release date here). */
+    /** Every album, newest addition first, with its running time (the Library, and Search's "By length"). */
     suspend fun allAlbums(limit: Int = 10_000): List<JellyfinAlbum> =
         send<ItemsResponse<JellyfinAlbum>>(
             HttpMethod.Get, "Users/$user/Items",
             listOf(
                 "IncludeItemTypes" to "MusicAlbum", "Recursive" to "true", "limit" to "$limit",
                 "SortBy" to "DateAdded", "SortOrder" to "Descending",
-                "Fields" to "AlbumArtists,Album,ProductionYear,PremiereDate", "ImageTypeLimit" to "1",
+                "Fields" to "AlbumArtists,Album,ProductionYear,PremiereDate,CumulativeRunTimeTicks", "ImageTypeLimit" to "1",
             ),
         ).items
 

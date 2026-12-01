@@ -6,7 +6,8 @@ import SwiftUI
 /// Albums, Artists, Playlists), then the results in the app's grid: albums and
 /// artists as cards, playlists as rows (two columns when wide). Each album is
 /// navigable to `AlbumDetailView`, each playlist and artist to its page.
-/// Recent searches show while the box is empty.
+/// While the box is empty: "How long have you got?" (lengths that open the
+/// By length page), then the recent searches.
 public struct SearchView: View {
 
     // MARK: Inputs
@@ -15,7 +16,12 @@ public struct SearchView: View {
     private let player: PlayerManager?
     private let downloadManager: DownloadManager?
 
+    /// The Search tab's navigation path: the By length page is pushed on it.
+    private let navigationPath: Binding<NavigationPath>?
+
     @State private var viewModel: SearchViewModel?
+    @State private var lengthModel: LengthSearchViewModel?
+    @State private var showsLengthPicker = false
     @State private var filter: SearchFilter = .all
     @FocusState private var fieldFocused: Bool
 
@@ -26,12 +32,15 @@ public struct SearchView: View {
     public init(
         api: JellyfinAPI? = nil,
         player: PlayerManager? = nil,
-        downloadManager: DownloadManager? = nil
+        downloadManager: DownloadManager? = nil,
+        navigationPath: Binding<NavigationPath>? = nil
     ) {
         self.api           = api
         self.player        = player
         self.downloadManager = downloadManager
+        self.navigationPath = navigationPath
         if let api = api {
+            _lengthModel = State(initialValue: LengthSearchViewModel(api: api))
             // Read downloads from disk: the manager may not exist yet when
             // this view model is created.
             _viewModel = State(initialValue: SearchViewModel(api: api, downloadedAlbums: {
@@ -71,6 +80,17 @@ public struct SearchView: View {
                 // Downloads shown: back online, ask the server again.
                 .onChange(of: NetworkMonitor.shared.isConnected) { _, connected in
                     model.networkChanged(online: connected)
+                }
+                .navigationDestination(for: LengthTarget.self) { target in
+                    if let lengthModel {
+                        LengthResultsPage(api: api, model: lengthModel, initial: target)
+                            .appTheme()
+                    }
+                }
+                .sheet(isPresented: $showsLengthPicker) {
+                    if let lengthModel {
+                        LengthPickerSheet(model: lengthModel, start: nil) { openLength($0) }
+                    }
                 }
             } else {
                 // No API available yet.
@@ -129,7 +149,16 @@ public struct SearchView: View {
     private func content(_ model: SearchViewModel) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                if model.isLoading {
+                if model.query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    // Nothing typed: the lengths, then the recent searches.
+                    lengthSection
+                    if model.history.isEmpty {
+                        EmptyState("Search your library", message: "Type an album, artist or playlist name.",
+                                   systemImage: "magnifyingglass")
+                    } else {
+                        historySection(model)
+                    }
+                } else if model.isLoading {
                     LoadingSpinner()
                 } else if model.isOfflineResults {
                     offlineResults(model)
@@ -190,6 +219,22 @@ public struct SearchView: View {
                 }
             }
         }
+    }
+
+    /// "How long have you got?": the lengths. Each opens the By length page.
+    @ViewBuilder
+    private var lengthSection: some View {
+        if lengthModel != nil {
+            SectionHeader(LengthSearch.sectionTitle)
+            LengthPills(onPick: { openLength($0) }, onOther: { showsLengthPicker = true })
+                .padding(.bottom, Spacing.s)
+        }
+    }
+
+    /// Pushes the By length page for `target` in the Search tab.
+    private func openLength(_ target: LengthTarget) {
+        fieldFocused = false
+        navigationPath?.wrappedValue.append(target)
     }
 
     @ViewBuilder

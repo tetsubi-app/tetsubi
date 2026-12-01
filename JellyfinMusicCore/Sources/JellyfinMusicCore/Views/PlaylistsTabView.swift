@@ -141,10 +141,15 @@ struct PlaylistListRow: View {
     let api: JellyfinAPI?
     let playlist: JellyfinPlaylist
     var horizontalPadding: CGFloat?
+    /// The playlist's length at the row's end ("31 min"), the song count
+    /// alone under the name (the By length page). Off unless given.
+    var length: String?
 
     var body: some View {
         NavigationLink(value: playlist) {
-            ListRow(title: playlist.name, subtitle: playlist.summary, horizontalPadding: horizontalPadding, art: {
+            ListRow(title: playlist.name,
+                    subtitle: length == nil ? playlist.summary : JellyfinPlaylist.songCountText(playlist.songCount),
+                    trailingMeta: length, horizontalPadding: horizontalPadding, art: {
                 PlaylistArtView(api: api, playlist: playlist, size: 40.scaled, cornerRadius: Radii.thumb,
                                 requestSize: 100)
             })

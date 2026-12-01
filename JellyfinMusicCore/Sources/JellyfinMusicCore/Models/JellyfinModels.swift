@@ -137,6 +137,7 @@ public struct JellyfinAlbum: Decodable, Identifiable, Sendable, Hashable {
         case runTimeTicks = "RunTimeTicks"
         case type = "Type"
         case userData = "UserData"
+        case cumulativeRunTimeTicks = "CumulativeRunTimeTicks"
     }
 }
 
@@ -312,6 +313,12 @@ extension JellyfinAlbum {
             }
             if let album { name = album }
         }
+        // The length is `RunTimeTicks`; where the server leaves that out or
+        // at zero for an album, its `CumulativeRunTimeTicks` (the tracks' total).
+        var ticks = try c.decodeIfPresent(Int64.self, forKey: .runTimeTicks)
+        if (ticks ?? 0) <= 0, let total = try c.decodeIfPresent(Int64.self, forKey: .cumulativeRunTimeTicks) {
+            ticks = total
+        }
         self.init(
             id: id,
             name: name,
@@ -321,7 +328,7 @@ extension JellyfinAlbum {
             albumArtists: try c.decodeIfPresent([JellyfinPerson].self, forKey: .albumArtists),
             album: album,
             imageTags: try c.decodeIfPresent([String: String].self, forKey: .imageTags),
-            runTimeTicks: try c.decodeIfPresent(Int64.self, forKey: .runTimeTicks),
+            runTimeTicks: ticks,
             type: type,
             userData: try c.decodeIfPresent(UserData.self, forKey: .userData)
         )

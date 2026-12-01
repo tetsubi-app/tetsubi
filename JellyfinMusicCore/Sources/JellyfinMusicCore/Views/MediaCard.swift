@@ -98,6 +98,22 @@ struct CardBadge: View {
     }
 }
 
+/// A length over a cover's bottom right corner ("29 min"): the By length page only.
+struct LengthBadge: View {
+    let text: String
+    var body: some View {
+        Text(text)
+            .font(.plex(size: 11, weight: .medium))
+            .foregroundStyle(TetsubiColors.textPrimary)
+            .lineLimit(1)
+            .padding(.horizontal, Spacing.s)
+            .padding(.vertical, 3)
+            .background(TetsubiColors.navy.opacity(0.78), in: Capsule())
+            .padding(6)
+            .accessibilityLabel("Length \(text)")
+    }
+}
+
 /// The server cover of `itemID`, or (offline) the saved one of a downloaded album.
 @MainActor
 func coverRequest(api: JellyfinAPI?, id: String, size: Int) -> URLRequest? {
@@ -119,6 +135,9 @@ struct AlbumCardLink: View {
     /// The release year under the title instead of the artist (an artist's page).
     var showsYear = false
     var titleLines = 1
+    /// The album's length over the cover's bottom right corner ("29 min");
+    /// the downloaded tick then moves to the bottom left. Off unless given.
+    var length: String?
 
     @Environment(\.displayScale) private var displayScale
 
@@ -133,7 +152,13 @@ struct AlbumCardLink: View {
             } overlay: {
                 ZStack {
                     if let badge, !badge.isEmpty { CardBadge(text: badge).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
-                    if isDownloaded { DownloadedBadge().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing) }
+                    if isDownloaded {
+                        DownloadedBadge().frame(maxWidth: .infinity, maxHeight: .infinity,
+                                                alignment: length == nil ? .bottomTrailing : .bottomLeading)
+                    }
+                    if let length {
+                        LengthBadge(text: length).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    }
                 }
             }
         }

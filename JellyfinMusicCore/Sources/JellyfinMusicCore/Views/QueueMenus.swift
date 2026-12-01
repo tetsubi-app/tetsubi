@@ -133,6 +133,22 @@ public enum QueueActions {
         }
     }
 
+    /// Play an album (every disc) as its page's Play does: asking first
+    /// when more is queued; opens Now Playing. A downloaded one plays from disk.
+    public static func play(album: JellyfinAlbum) {
+        guard let player else { return }
+        QueuePrompt.shared.play(album.displayName, replace: {
+            if album.isMultiDisc {
+                player.play(discs: album.allDiscs, as: album)
+            } else {
+                player.play(album: album, startIndex: 0)
+            }
+            player.isNowPlayingPresented = true
+        }, place: { how in
+            queue(album: album, how)
+        })
+    }
+
     /// Play a downloaded album from disk (Downloads, offline search),
     /// asking first when more is queued; opens Now Playing.
     public static func playDownloaded(id: String, title: String, artist: String) {

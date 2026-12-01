@@ -224,6 +224,35 @@ struct ViewControl: View {
     }
 }
 
+/// One chip that can be the chosen one: a 32 high pill, 13 medium, blue-tinted
+/// with blue text when `selected` (Search's filters and its lengths).
+public struct SelectableChip: View {
+    let title: String
+    let selected: Bool
+    let action: () -> Void
+
+    public init(_ title: String, selected: Bool, action: @escaping () -> Void) {
+        self.title = title
+        self.selected = selected
+        self.action = action
+    }
+
+    public var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(TetsubiType.control)
+                .foregroundStyle(selected ? TetsubiColors.blue : TetsubiColors.textPrimary)
+                .lineLimit(1)
+                .padding(.horizontal, 14)
+                .frame(height: 32.scaled)
+                .background(selected ? TetsubiColors.blueTint : TetsubiColors.surface, in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
 /// Filter chips in a row (Search: All, Albums, Artists, Playlists): the selected one is blue-tinted.
 public struct FilterChips<Option: Hashable>: View {
     let options: [Option]
@@ -244,19 +273,7 @@ public struct FilterChips<Option: Hashable>: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: Spacing.s) {
                 ForEach(options, id: \.self) { option in
-                    let isSelected = option == selected
-                    Button { onSelect(option) } label: {
-                        Text(label(option))
-                            .font(TetsubiType.control)
-                            .foregroundStyle(isSelected ? TetsubiColors.blue : TetsubiColors.textPrimary)
-                            .lineLimit(1)
-                            .padding(.horizontal, 14)
-                            .frame(height: 32.scaled)
-                            .background(isSelected ? TetsubiColors.blueTint : TetsubiColors.surface, in: Capsule())
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    SelectableChip(label(option), selected: option == selected) { onSelect(option) }
                 }
             }
             .padding(.horizontal, windowClass.pageMargin)

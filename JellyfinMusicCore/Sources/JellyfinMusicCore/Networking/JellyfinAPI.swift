@@ -701,7 +701,9 @@ public final class JellyfinAPI {
                 URLQueryItem(name: "limit", value: String(limit)),
                 URLQueryItem(name: "SortBy", value: "DateAdded"),
                 URLQueryItem(name: "SortOrder", value: "Descending"),
-                URLQueryItem(name: "Fields", value: "AlbumArtists,Album,ProductionYear,PremiereDate"),
+                // The length comes as RunTimeTicks unasked; the cumulative one stands in where an album has none.
+                URLQueryItem(name: "Fields",
+                             value: "AlbumArtists,Album,ProductionYear,PremiereDate,CumulativeRunTimeTicks"),
                 URLQueryItem(name: "ImageTypeLimit", value: "1")
             ],
             as: APIResponse<JellyfinAlbum>.self

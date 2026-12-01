@@ -193,17 +193,20 @@ fun <T> FilterChips(options: List<T>, selected: T, label: (T) -> String, onSelec
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        for (option in options) {
-            val isSelected = option == selected
-            Box(
-                Modifier.height(32.dp).clip(RoundedCornerShape(Radii.FULL_PERCENT))
-                    .background(if (isSelected) TetsubiColors.blueTint else TetsubiColors.surface)
-                    .selectable(selected = isSelected, role = Role.RadioButton, onClick = { onSelect(option) })
-                    .padding(horizontal = 14.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(label(option), style = tetsubiType.control, color = if (isSelected) TetsubiColors.blue else TetsubiColors.textPrimary, maxLines = 1)
-            }
-        }
+        for (option in options) FilterChip(label(option), option == selected, { onSelect(option) })
+    }
+}
+
+/** One filter chip: a 32 high pill, blue-tinted with blue text when [selected]. */
+@Composable
+fun FilterChip(title: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Box(
+        modifier.height(32.dp).clip(RoundedCornerShape(Radii.FULL_PERCENT))
+            .background(if (selected) TetsubiColors.blueTint else TetsubiColors.surface)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(title, style = tetsubiType.control, color = if (selected) TetsubiColors.blue else TetsubiColors.textPrimary, maxLines = 1)
     }
 }

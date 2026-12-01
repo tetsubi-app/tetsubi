@@ -283,7 +283,8 @@ public struct AppRootView: View {
                 SearchView(
                     api: activeAPI,
                     player: player,
-                    downloadManager: downloadManager
+                    downloadManager: downloadManager,
+                    navigationPath: path(.search)
                 )
                 .appTheme()
                 .modifier(AlbumDestination(api: activeAPI, player: player, downloadManager: downloadManager))

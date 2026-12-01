@@ -26,6 +26,8 @@ import gg.dekiru.musicplayer.ui.library.ArtistScreen
 import gg.dekiru.musicplayer.ui.library.LibraryModel
 import gg.dekiru.musicplayer.ui.library.LibraryScreen
 import gg.dekiru.musicplayer.ui.library.LibraryTab
+import gg.dekiru.musicplayer.ui.search.LengthModel
+import gg.dekiru.musicplayer.ui.search.LengthScreen
 import gg.dekiru.musicplayer.ui.search.SearchHistory
 import gg.dekiru.musicplayer.ui.search.SearchModel
 import gg.dekiru.musicplayer.ui.search.SearchScreen
@@ -75,6 +77,7 @@ import gg.dekiru.musicplayer.AppSession
 import gg.dekiru.musicplayer.data.api.JellyfinApi
 import gg.dekiru.musicplayer.data.models.JellyfinAlbum
 import gg.dekiru.musicplayer.data.models.JellyfinPlaylist
+import gg.dekiru.musicplayer.data.models.LengthWindow
 import gg.dekiru.musicplayer.ui.playlist.AddToPlaylistModel
 import gg.dekiru.musicplayer.ui.playlist.AddToPlaylistSheet
 import gg.dekiru.musicplayer.ui.playlist.PlaylistModel
@@ -112,6 +115,8 @@ private class RecentEntry(key: String, val model: RecentlyPlayedModel, scope: Co
 private class PlaylistPageEntry(key: String, val model: PlaylistModel, scope: CoroutineScope) : Entry(key, scope)
 /** Settings ▸ Equaliser, pushed on Compact (a section of Playback on wide windows). */
 private class EqualizerEntry(key: String, scope: CoroutineScope) : Entry(key, scope)
+/** Search ▸ "How long have you got?" ▸ a time; the Search tab's one [LengthModel] says which. */
+private class LengthEntry(key: String, scope: CoroutineScope) : Entry(key, scope)
 
 /**
  * The signed-in app: five destinations (Home, Library, Search, Downloads, Settings) in a bottom
@@ -137,6 +142,10 @@ fun SignedInApp(session: AppSession, api: JellyfinApi) {
             downloadedAlbums = { session.downloads.value?.localAlbums().orEmpty() },
             downloadedPlaylists = { session.downloads.value?.playlists?.availableOffline.orEmpty().map { it.manifest.toPlaylist() } },
         )
+    }
+    // "How long have you got?": the Library's albums when it has them, else its own fetch (shared back).
+    val length = remember(api) {
+        LengthModel(api, scope, session.environment.isOnline, libraryAlbums = { library.albums }, onFetched = library::receive)
     }
     val equalizer = remember(session) { EqualizerModel(session.effectsSettings, session.environment.playerEngine.audioEffects) }
     val stacks = remember(api) { Tab.entries.associateWith { mutableStateListOf<Entry>() } }
@@ -176,6 +185,11 @@ fun SignedInApp(session: AppSession, api: JellyfinApi) {
     fun openArtist(artist: JellyfinArtist) {
         val entryScope = childScope()
         stacks.getValue(tab) += ArtistEntry("artist-${counter[0]++}-${artist.id}", ArtistModel(artist, api, entryScope, session.artistInfo), entryScope)
+    }
+
+    fun openLength(window: LengthWindow) {
+        length.show(window)
+        stacks.getValue(Tab.SEARCH) += LengthEntry("length-${counter[0]++}", childScope())
     }
 
     fun openEqualizer() {
@@ -318,6 +332,7 @@ fun SignedInApp(session: AppSession, api: JellyfinApi) {
                                         api, search, onOpen = ::open, player = playing, downloads = downloads,
                                         network = session.environment.network.state,
                                         playlists = playlists, onOpenPlaylist = ::openPlaylist, onOpenArtist = ::openArtist,
+                                        length = length, onOpenLength = ::openLength,
                                     )
                                     Tab.DOWNLOADS -> DownloadsScreen(api, downloads, playing, onOpenPlaylist = ::openPlaylist)
                                     Tab.SETTINGS -> SettingsScreen(session, api, equalizer, onOpenEqualizer = ::openEqualizer)
@@ -338,6 +353,11 @@ fun SignedInApp(session: AppSession, api: JellyfinApi) {
                                 is EqualizerEntry -> EqualizerScreen(
                                     equalizer, onBack = ::back,
                                     casting = session.environment.playerEngine.cast?.deviceName?.collectAsState()?.value != null,
+                                )
+                                is LengthEntry -> LengthScreen(
+                                    api, length, onOpen = ::open, onOpenPlaylist = ::openPlaylist, onBack = ::back,
+                                    network = session.environment.network.state, player = playing, downloads = downloads,
+                                    playlists = playlists,
                                 )
                                 is RecentEntry -> RecentlyPlayedScreen(
                                     api, top.model, session.environment.preferences, onOpen = ::open, onBack = ::back,

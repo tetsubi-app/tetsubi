@@ -127,7 +127,7 @@ data class JellyfinAlbum(
     val albumArtists: List<JellyfinPerson>? = null,
     val album: String? = null,
     val imageTags: Map<String, String>? = null,
-    /** 100 ns ticks. */
+    /** 100 ns ticks: `RunTimeTicks`, else the total of its tracks (`CumulativeRunTimeTicks`). */
     val runTimeTicks: Long? = null,
     val type: String? = null,
     val userData: UserData? = null,
@@ -160,6 +160,7 @@ data class JellyfinAlbum(
         @SerialName("RunTimeTicks") val runTimeTicks: Long? = null,
         @SerialName("Type") val type: String? = null,
         @SerialName("UserData") val userData: UserData? = null,
+        @SerialName("CumulativeRunTimeTicks") val cumulativeRunTimeTicks: Long? = null,
     )
 
     internal object Serializer : KSerializer<JellyfinAlbum> {
@@ -177,7 +178,7 @@ data class JellyfinAlbum(
                 albumArtists = r.albumArtists,
                 album = r.album,
                 imageTags = r.imageTags,
-                runTimeTicks = r.runTimeTicks,
+                runTimeTicks = r.runTimeTicks?.takeIf { it > 0 } ?: r.cumulativeRunTimeTicks,
                 type = r.type,
                 userData = r.userData,
             )

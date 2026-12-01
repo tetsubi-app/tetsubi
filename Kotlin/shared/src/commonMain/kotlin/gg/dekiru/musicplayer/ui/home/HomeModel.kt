@@ -111,12 +111,13 @@ class HomeModel(
     }
 
     companion object {
-        /** The "Downloaded" row: newest download first, discs of one album merged. */
+        /** The "Downloaded" row: newest download first, discs of one album merged; each with its tracks' running time. */
         fun downloadedRow(albums: List<DownloadedAlbum>): List<JellyfinAlbum> = DiscGrouping.merge(
             albums.map {
                 JellyfinAlbum(
                     id = it.albumId, name = it.title, productionYear = it.year,
                     albumArtists = listOf(JellyfinPerson(name = it.artist)),
+                    runTimeTicks = (it.durationSeconds * 10_000_000).toLong(),
                 )
             },
         )

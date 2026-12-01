@@ -126,6 +126,12 @@ extension JellyfinAlbum {
     /// The real albums behind this entry: its discs, or just itself.
     public var allDiscs: [JellyfinAlbum] { discAlbums.isEmpty ? [self] : discAlbums }
 
+    /// Playing time in whole seconds: every disc's added up for a merged
+    /// album. 0 when the server gave none.
+    public var lengthSeconds: Int {
+        Int(allDiscs.reduce(Int64(0)) { $0 + max(0, $1.runTimeTicks ?? 0) } / 10_000_000)
+    }
+
     /// A copy with a different display name (used for the merged entry).
     func renamed(_ newName: String) -> JellyfinAlbum {
         JellyfinAlbum(

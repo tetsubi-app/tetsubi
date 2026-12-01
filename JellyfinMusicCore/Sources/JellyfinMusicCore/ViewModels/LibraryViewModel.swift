@@ -180,9 +180,11 @@ public final class LibraryViewModel {
 
     /// Downloaded albums as library entries, from the title and artist
     /// saved with each download; discs of one album merged. Keeps the order.
+    /// `durations` (seconds, by id) gives each its length where known.
     nonisolated static func downloadedAlbums(
         ids: [String],
-        info: (String) -> (title: String, artist: String)? = DownloadManager.storedAlbumInfo(for:)
+        info: (String) -> (title: String, artist: String)? = DownloadManager.storedAlbumInfo(for:),
+        durations: [String: TimeInterval] = [:]
     ) -> [JellyfinAlbum] {
         DiscGrouping.merge(ids.map { id in
             let saved = info(id)
@@ -190,7 +192,8 @@ public final class LibraryViewModel {
                 id: id, name: saved.flatMap { $0.title.isEmpty ? nil : $0.title }, serverId: nil,
                 premiereDate: nil, productionYear: nil,
                 albumArtists: saved.map { [JellyfinPerson(id: nil, name: $0.artist, serverId: nil)] },
-                album: nil, imageTags: nil, runTimeTicks: nil, type: "MusicAlbum", userData: nil
+                album: nil, imageTags: nil, runTimeTicks: durations[id].map { Int64($0 * 10_000_000) },
+                type: "MusicAlbum", userData: nil
             )
         })
     }
