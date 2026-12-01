@@ -80,11 +80,16 @@ class WidgetFiles(context: Context) {
      * gets the same bitmap and it's sent to the home screen only once.
      */
     fun roundedArt(name: String, corner: Float): Bitmap? {
+        // Each size of widget has its own corners (the small one's are the widget's, the medium's follow them inside).
+        val key = "$name@${(corner * 1000).toInt()}"
         synchronized(Companion) {
-            lastRounded?.takeIf { it.first == name }?.let { return it.second }
+            lastRounded[key]?.let { return it }
         }
         val rounded = round(name, corner) ?: return null
-        synchronized(Companion) { lastRounded = name to rounded }
+        synchronized(Companion) {
+            if (lastRounded.size >= 3) lastRounded.clear()
+            lastRounded[key] = rounded
+        }
         return rounded
     }
 
@@ -104,7 +109,7 @@ class WidgetFiles(context: Context) {
 
     private companion object {
         /** The last rounded picture, by file name. */
-        var lastRounded: Pair<String, Bitmap>? = null
+        val lastRounded = HashMap<String, Bitmap>()
 
         const val TAG = "TetsubiWidget"
         const val SNAPSHOT = "nowplaying.json"

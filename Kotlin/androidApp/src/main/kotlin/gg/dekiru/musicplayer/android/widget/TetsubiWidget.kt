@@ -85,15 +85,69 @@ class TetsubiWidget : GlanceAppWidget() {
                 WidgetContent.of(files.read(), playerAlive = running, now = System.currentTimeMillis())
             }
             val artFile = (shown as? WidgetContent.Track)?.artFile
-            val art = remember(artFile) { artFile?.let { files.roundedArt(it, ART_CORNER) } }
-            WidgetView(shown, art)
+            // Asked again whenever the widget is given another size (a resize, a turn of the screen).
+            val size = LocalSize.current
+            val scale = remember(size) { hostScale(context, id) }
+            WidgetView(shown, scale) { share -> artFile?.let { files.roundedArt(it, share) } }
         }
     }
+}
 
-    companion object {
-        /** The saved picture's corners, as a share of its side ([WidgetLayout.ART_CORNER]). */
-        private const val ART_CORNER = WidgetLayout.ART_CORNER
+/** The widget's own corner radius in dp: the system's from Android 12, the background drawable's before. */
+private fun widgetCorner(context: Context): Float =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val resources = context.resources
+        resources.getDimension(android.R.dimen.system_app_widget_background_radius) / resources.displayMetrics.density
+    } else {
+        20f
     }
+
+/** A line's height over its text size in this device's own font, as a one-line text view draws it ([WidgetLayout.lineFactor]). */
+private val deviceLineFactor: Float by lazy {
+    val metrics = android.graphics.Paint().apply { textSize = 100f }.fontMetrics
+    WidgetLayout.lineFactor(metrics.top, metrics.bottom, 100f)
+}
+
+private var lastSizeLine: String? = null
+private var lastOptionsLine: String? = null
+
+/**
+ * What the launcher says about its own density for this widget ([WidgetLayout.hostScale]), with a
+ * `widget options:` line in the log once per change: the sizes and densities as the launcher gave them.
+ */
+private fun hostScale(context: Context, id: GlanceId): WidgetLayout.Companion.HostScale {
+    var scale = WidgetLayout.Companion.HostScale()
+    val line = runCatching {
+        val widgetId = androidx.glance.appwidget.GlanceAppWidgetManager(context).getAppWidgetId(id)
+        val o = android.appwidget.AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId)
+        @Suppress("DEPRECATION") val host = (o.get("appWidgetHostDpr") as? Number)?.toFloat()
+        @Suppress("DEPRECATION") val effective = (o.get("appWidgetEffectiveDpr") as? Number)?.toFloat()
+        val density = context.resources.displayMetrics.density
+        scale = WidgetLayout.hostScale(density, host, effective)
+        "widget options: minW=${o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)} maxW=${o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH)} " +
+            "minH=${o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT)} maxH=${o.getInt(android.appwidget.AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)} " +
+            "density=$density hostDpr=${host ?: "-"} effectiveDpr=${effective ?: "-"} units=${"%.2f".format(scale.units)} text=${"%.2f".format(scale.text)}"
+    }.getOrElse { "widget options: unavailable (${it::class.simpleName})" }
+    if (line != lastOptionsLine) {
+        lastOptionsLine = line
+        android.util.Log.i("Tetsubi", line)
+    }
+    return scale
+}
+
+/**
+ * `widget size:` in the log (`adb logcat -s Tetsubi`), once per change: the size the widget was laid out
+ * for, the screen's orientation, and what was left out.
+ */
+private fun logSize(context: Context, width: Float, height: Float, layout: WidgetLayout) {
+    val configuration = context.resources.configuration
+    val orientation = if (configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) "landscape" else "portrait"
+    val line = "widget size: laidOut=${width.toInt()}x${height.toInt()} $orientation " +
+        "layout=${if (layout.medium) "medium" else "small"} art=${layout.art.toInt()} play=${layout.play.toInt()} line=${"%.2f".format(deviceLineFactor)} " +
+        "artist=${layout.showArtist} album=${layout.showAlbum} times=${layout.showTimes}"
+    if (line == lastSizeLine) return
+    lastSizeLine = line
+    android.util.Log.i("Tetsubi", line)
 }
 
 /** The mini player's dark blue. */
@@ -124,9 +178,10 @@ internal fun openAppIntent(context: Context): Intent =
         .putExtra(MainActivity.EXTRA_OPEN_NOW_PLAYING, true)
 
 @Composable
-private fun WidgetView(shown: WidgetContent, art: Bitmap?) {
+private fun WidgetView(shown: WidgetContent, scale: WidgetLayout.Companion.HostScale, artFor: (share: Float) -> Bitmap?) {
     val context = LocalContext.current
-    val size = LocalSize.current
+    // What there is to lay out in: the reported size, or more where the launcher draws at its own density.
+    val size = LocalSize.current.let { androidx.compose.ui.unit.DpSize(it.width * scale.units, it.height * scale.units) }
     val accent = (shown as? WidgetContent.Track)?.let { color(it.accentRGB) } ?: color(WidgetContent.TETSUBI_BLUE)
     val label = when (shown) {
         is WidgetContent.Track -> shown.description
@@ -136,10 +191,16 @@ private fun WidgetView(shown: WidgetContent, art: Bitmap?) {
     val layout = WidgetLayout.of(
         size.width.value,
         size.height.value,
-        fontScale = configuration.fontScale,
+        fontScale = configuration.fontScale * scale.text,
         skips = (shown as? WidgetContent.Track)?.showSkips ?: true,
-        phone = WidgetLayout.isPhone(size.width.value, configuration.smallestScreenWidthDp),
+        phone = WidgetLayout.isPhone(LocalSize.current.width.value, configuration.smallestScreenWidthDp),
+        line = deviceLineFactor,
+        corner = widgetCorner(context),
     )
+    // The picture with the corners this layout wants, cut once per picture and size.
+    val artName = (shown as? WidgetContent.Track)?.artFile
+    val art = remember(artName, layout.artShare) { artFor(layout.artShare) }
+    logSize(context, size.width.value, size.height.value, layout)
     Box(
         background(BASE)
             .appWidgetBackground()

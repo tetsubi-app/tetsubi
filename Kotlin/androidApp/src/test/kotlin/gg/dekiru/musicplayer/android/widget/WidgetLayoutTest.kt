@@ -107,7 +107,6 @@ class WidgetLayoutTest {
         val tablet = WidgetLayout.of(394f, 190f)
         val l = WidgetLayout.of(394f, 190f, phone = true)
         assertTrue(l.medium && l.twoLineTimes)
-        assertFalse(tablet.twoLineTimes || tablet.showDuration)
         // Stepped down from the tablet's sizes for the same widget, to at most 16, 14 and 12 sp.
         assertTrue(l.titleSp < tablet.titleSp && l.secondarySp < tablet.secondarySp && l.timesSp < tablet.timesSp, "$l vs $tablet")
         assertEquals(16f, l.titleSp)
@@ -136,9 +135,92 @@ class WidgetLayoutTest {
         // Short of room: the duration's line goes before the finish time's.
         val short = WidgetLayout.of(394f, 190f, phone = true).copy(showDuration = false)
         assertEquals(listOf("Ends: 09:48"), short.mediumTimes(both))
-        // A tablet: the one line.
+        // A tablet with room beside the art: the one line.
         val line = listOf("Duration: 24m 10s   Ends: 09:48")
-        assertEquals(line, WidgetLayout.of(512f, 256f).mediumTimes(line))
-        assertEquals(emptyList(), WidgetLayout.of(512f, 256f).copy(showTimes = false).mediumTimes(line))
+        val wide = WidgetLayout.of(700f, 256f)
+        assertFalse(wide.twoLineTimes || wide.showDuration)
+        assertEquals(line, wide.mediumTimes(line))
+        assertEquals(emptyList(), wide.copy(showTimes = false).mediumTimes(line))
+        // A tablet whose column is too narrow for both: a line each, so the finish time is never cut off.
+        val narrow = WidgetLayout.of(512f, 256f)
+        assertTrue(narrow.twoLineTimes && narrow.showDuration && narrow.showTimes, "$narrow")
+        assertEquals(both, narrow.mediumTimes(both))
+    }
+
+    @Test
+    fun aTabletsMediumKeepsItsTypeModestAndTheTimesAtTheSystemsSize() {
+        // The Pad Mini's 4x2 as it is really laid out (615 x 291, text 1.27 times as tall).
+        val l = WidgetLayout.of(615f, 291f, fontScale = 1.27f, line = 1.33f)
+        assertEquals(24f, l.titleSp)
+        assertEquals(16f, l.secondarySp)
+        assertEquals(WidgetLayout.SYSTEM_TEXT_SP, l.timesSp)
+        // Title, artist, album, the duration and the finish time all show.
+        assertTrue(l.showArtist && l.showAlbum && l.showDuration && l.showTimes, "$l")
+        val lines = (l.titleSp + 2 * l.secondarySp + 2 * l.timesSp) * 1.27f * 1.33f
+        assertTrue(lines + l.play <= l.art, "lines $lines + play ${l.play} in art ${l.art}")
+    }
+
+    @Test
+    fun aFontWithTallerLinesKeepsFewerLinesSoTheButtonsFit() {
+        // The Pad Mini's 4x2 as its launcher reported it in landscape, with its own font (about 1.6 a line).
+        val usual = WidgetLayout.of(483f, 178f)
+        assertTrue(usual.showArtist && usual.showAlbum && usual.showTimes)
+        val tall = WidgetLayout.of(483f, 178f, line = 1.7f)
+        // Whatever is kept fits above the buttons, in the art's height.
+        val lines = tall.titleSp * 1.7f + (if (tall.showArtist) tall.secondarySp * 1.7f else 0f) +
+            (if (tall.showAlbum) tall.secondarySp * 1.7f else 0f) + (if (tall.showTimes) tall.timesSp * 1.7f else 0f)
+        assertTrue(lines + tall.play <= tall.art, "lines $lines + play ${tall.play} in art ${tall.art}")
+        assertFalse(tall.showAlbum, "the album line goes first")
+        assertTrue(tall.showArtist)
+    }
+
+    @Test
+    fun theLineFactorComesFromTheFontWithinReason() {
+        assertEquals(1.6f, WidgetLayout.lineFactor(top = -110f, bottom = 50f, textSize = 100f), 0.001f)
+        assertEquals(1.2f, WidgetLayout.lineFactor(top = -80f, bottom = 20f, textSize = 100f), 0.001f)
+        assertEquals(2.2f, WidgetLayout.lineFactor(top = -300f, bottom = 100f, textSize = 100f), 0.001f)
+        assertEquals(WidgetLayout.LINE, WidgetLayout.lineFactor(top = -1f, bottom = 1f, textSize = 0f), 0.001f)
+    }
+
+    @Test
+    fun aLauncherThatDrawsAtItsOwnDensityGivesMoreRoomAndBiggerText() {
+        // The Pad Mini (HyperOS): density 2.8125, and in the widget's options hostDpr 2.86875 and effectiveDpr 3.642857.
+        val scale = WidgetLayout.hostScale(2.8125f, 2.8687499f, 3.642857f)
+        assertEquals(1.295f, scale.units, 0.001f)
+        assertEquals(1.270f, scale.text, 0.001f)
+        // Its 4x2, reported as 475 x 225, is about 615 x 291 to lay out.
+        assertEquals(615f, 475f * scale.units, 1f)
+        assertEquals(291f, 225f * scale.units, 1f)
+        // Laid out for that, with the text that much taller, everything kept fits in the art's height.
+        val l = WidgetLayout.of(475f * scale.units, 225f * scale.units, fontScale = scale.text, line = 1.33f)
+        assertTrue(l.medium)
+        val lines = (l.titleSp + (if (l.showArtist) l.secondarySp else 0f) + (if (l.showAlbum) l.secondarySp else 0f) +
+            (if (l.showTimes) l.timesSp else 0f)) * scale.text * 1.33f
+        assertTrue(lines + l.play <= l.art, "lines $lines + play ${l.play} in art ${l.art}")
+        // The art takes the height there really is (291 less the padding), not the 180 the reported height gave.
+        assertTrue(l.art > 230f, "art ${l.art}")
+        // A launcher that says nothing, or nonsense, changes nothing.
+        assertEquals(WidgetLayout.Companion.HostScale(), WidgetLayout.hostScale(2.8125f, null, null))
+        assertEquals(WidgetLayout.Companion.HostScale(), WidgetLayout.hostScale(2.8125f, 2.8f, 0f))
+        assertEquals(WidgetLayout.Companion.HostScale(), WidgetLayout.hostScale(2.8125f, 0.1f, 30f))
+    }
+
+    @Test
+    fun theArtsCornersFollowTheWidgetsRoundInsideIt() {
+        // The Pad Mini: the system's widget corner is 17.7 dp and the art sits 26 inside it, so the art's
+        // corner is as small as it goes; it was 24 (a tenth of its side), rounder than the widget's own.
+        val pad = WidgetLayout.of(615f, 291f, fontScale = 1.27f, line = 1.33f, corner = 17.7f)
+        assertEquals(WidgetLayout.MIN_ART_CORNER, pad.artCorner)
+        assertEquals(WidgetLayout.MIN_ART_CORNER / pad.art, pad.artShare, 0.0001f)
+        // A rounder widget with the art closer in: the widget's radius less the gap.
+        assertEquals(12f, WidgetLayout.insetCorner(outer = 28f, inset = 16f))
+        val phone = WidgetLayout.of(394f, 190f, phone = true, corner = 28f)
+        assertEquals(28f - phone.padding, phone.artCorner, 0.001f)
+        // Never rounder than a tenth of the art's side.
+        val tiny = WidgetLayout.of(250f, 110f, corner = 60f)
+        assertTrue(tiny.artCorner <= tiny.art * WidgetLayout.ART_CORNER + 0.001f)
+        // The small widget's picture fills it: its corners are the widget's own.
+        val small = WidgetLayout.of(256f, 256f, corner = 16f)
+        assertEquals(16f / 256f, small.artShare, 0.0001f)
     }
 }
