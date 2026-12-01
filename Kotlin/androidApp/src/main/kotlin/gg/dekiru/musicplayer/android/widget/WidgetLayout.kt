@@ -156,8 +156,10 @@ data class WidgetLayout(
             val padding = (side * 0.08f).coerceIn(12f, 22f)
             val gap = (side * 0.04f).coerceIn(4f, 12f)
             val title = (side * 0.085f).coerceIn(13f, 24f)
-            val secondary = (title * 0.78f).coerceIn(11f, 19f)
-            val times = (title * 0.7f).coerceIn(10f, 17f)
+            // As the medium widget on a tablet: the artist and album at most 16 sp, and the finish time at
+            // most the system's own text size (they were 19 and 17 on a big 2x2, far larger than the 4x2's).
+            val secondary = (title * 0.78f).coerceIn(11f, 16f)
+            val times = (title * 0.7f).coerceIn(10f, SYSTEM_TEXT_SP)
             val play = (side * 0.24f).coerceIn(36f, 72f)
             val room = height - 2 * padding - play - gap
             val titleH = title * fontScale * line

@@ -223,4 +223,15 @@ class WidgetLayoutTest {
         val small = WidgetLayout.of(256f, 256f, corner = 16f)
         assertEquals(16f / 256f, small.artShare, 0.0001f)
     }
+
+    @Test
+    fun aBigSmallWidgetKeepsTheSameModestTypeAsTheMedium() {
+        // The Pad Mini's 2x2 beside its 4x2: the same sizes for the same lines.
+        val small = WidgetLayout.of(291f, 291f, fontScale = 1.27f, line = 1.33f)
+        val medium = WidgetLayout.of(615f, 291f, fontScale = 1.27f, line = 1.33f)
+        assertFalse(small.medium)
+        assertEquals(medium.titleSp, small.titleSp)
+        assertEquals(medium.secondarySp, small.secondarySp)
+        assertEquals(WidgetLayout.SYSTEM_TEXT_SP, small.timesSp)
+    }
 }
