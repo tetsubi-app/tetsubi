@@ -11,7 +11,7 @@ Read `docs/gotchas.md` before changing signing, playback, downloads, widgets or 
 
 The user-facing name is Tetsubi. The permanent IDs are deliberately name-free, so the app can be renamed without becoming a new app:
 
-- iOS `gg.dekiru.musicplayer.ios`, widget `gg.dekiru.musicplayer.ios.widget`, Mac `gg.dekiru.musicplayer.macos`
+- iOS `gg.dekiru.musicplayer.ios`, widget `gg.dekiru.musicplayer.ios.widget`, Mac `gg.dekiru.musicplayer.ios` too (one App Store record for all three; it was `gg.dekiru.musicplayer.macos` up to build 25)
 - App Group `group.gg.dekiru.musicplayer.shared`
 - Kotlin package and Android application ID `gg.dekiru.musicplayer`
 - The typeface is "DEKIRU Sans" (a modified IBM Plex Sans; "Plex" is a reserved font name).

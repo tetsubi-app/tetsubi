@@ -142,13 +142,17 @@ targets:
     dependencies:
       - package: JellyfinMusicCore
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: gg.dekiru.musicplayer.macos
+      # The iPhone app's ID: one App Store record for iPhone, iPad and Mac
+      # (a platform is added to a record only under the record's own bundle ID).
+      PRODUCT_BUNDLE_IDENTIFIER: gg.dekiru.musicplayer.ios
       INFOPLIST_FILE: Tetsubi-macOS/Info.plist
       CODE_SIGN_ENTITLEMENTS: Tetsubi-macOS/Tetsubi-macOS.entitlements
     info:
       path: Tetsubi-macOS/Info.plist
       properties:
         LSMinimumSystemVersion: "14.0"
+        # Required for a Mac App Store upload.
+        LSApplicationCategoryType: public.app-category.music
         # Name in the menu bar, Dock and Finder (the build name is Tetsubi-macOS).
         CFBundleName: Tetsubi
         CFBundleDisplayName: Tetsubi
