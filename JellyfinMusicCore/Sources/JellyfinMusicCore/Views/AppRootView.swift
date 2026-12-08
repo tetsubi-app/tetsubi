@@ -136,6 +136,8 @@ public struct AppRootView: View {
         .focusedSceneValue(\.libraryTabRequest, $libraryTabRequest)
         // Mac: Space plays or pauses (not while typing).
         .spaceTogglesPlayback(player)
+        // Mac: Esc goes back a page (not while typing, nor under a sheet).
+        .escapeGoesBack(selection: $selectedTab, paths: $paths)
         // Tapping the home-screen widget with nothing playing opens Home.
         .onReceive(NotificationCenter.default.publisher(for: AppSession.showHome)) { _ in
             selectedTab = .home
