@@ -5,7 +5,8 @@ import gg.dekiru.musicplayer.ui.layout.WindowClass
 /**
  * Now Playing's size rules (docs/redesign.md section 5), in dp, with no scaling. The window class
  * picks the layout: Compact is one column (a full-screen sheet with the queue below), Medium and
- * Expanded are two (the player on the left, the queue panel on the right).
+ * Expanded are two equal columns (the player on the left, the queue panel on the right). A foldable
+ * opened out is Medium or wider by its width, so it gets the two columns too.
  */
 object NowPlayingLayout {
     /** The cover on one column (a phone): at most 300. */
@@ -24,8 +25,17 @@ object NowPlayingLayout {
     fun compactArtSize(width: Float, height: Float): Float =
         maxOf(MIN_ART, minOf(width - 2 * COMPACT_MARGIN, COMPACT_MAX_ART, height * 0.4f))
 
-    /** The left column's width in two columns: 46% of the width, from 360 to 560. */
-    fun leftColumnWidth(width: Float): Float = minOf(maxOf(width * 0.46f, 360f), 560f)
+    /** The narrowest a column gets in two columns: room for the round buttons (five 44s and their gaps, 284) inside its margins. */
+    const val MIN_COLUMN = 320f
+
+    /**
+     * The left column's width in two columns: half the width, so the player and the queue are equal,
+     * but never under 320 (a 600 to 640 window gives the queue the rest).
+     */
+    fun leftColumnWidth(width: Float): Float = maxOf(width / 2, MIN_COLUMN)
+
+    /** The player column's side margins: 32, or 16 in a column under 360 so the round buttons still fit. */
+    fun columnMargin(columnWidth: Float): Float = if (columnWidth >= 360f) 32f else 16f
 
     /**
      * The cover in two columns: as big as fits, so the title, progress and buttons below it are all
@@ -33,7 +43,7 @@ object NowPlayingLayout {
      */
     fun wideArtSize(columnWidth: Float, height: Float, visualiser: Boolean): Float {
         val others = if (visualiser) 510f else 430f
-        val byWidth = minOf(columnWidth - 64f, WIDE_MAX_ART)
+        val byWidth = minOf(columnWidth - 2 * columnMargin(columnWidth), WIDE_MAX_ART)
         return maxOf(MIN_ART, minOf(byWidth, height - others))
     }
 }

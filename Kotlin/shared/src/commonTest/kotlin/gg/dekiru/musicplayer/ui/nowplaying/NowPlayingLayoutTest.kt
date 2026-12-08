@@ -34,10 +34,21 @@ class NowPlayingLayoutTest {
     }
 
     @Test
-    fun leftColumnIs46PercentFrom360To560() {
-        assertEquals(360f, NowPlayingLayout.leftColumnWidth(640f), 1e-3f)
-        assertEquals(460f, NowPlayingLayout.leftColumnWidth(1000f), 1e-3f)
-        assertEquals(560f, NowPlayingLayout.leftColumnWidth(1600f), 1e-3f)
+    fun columnsAreEqualFrom640() {
+        assertEquals(320f, NowPlayingLayout.leftColumnWidth(600f), 1e-3f) // never under 320
+        assertEquals(320f, NowPlayingLayout.leftColumnWidth(640f), 1e-3f)
+        assertEquals(500f, NowPlayingLayout.leftColumnWidth(1000f), 1e-3f)
+        assertEquals(800f, NowPlayingLayout.leftColumnWidth(1600f), 1e-3f) // no cap
+    }
+
+    @Test
+    fun aNarrowColumnHasNarrowerMarginsSoTheButtonsFit() {
+        assertEquals(16f, NowPlayingLayout.columnMargin(320f), 1e-3f)
+        assertEquals(16f, NowPlayingLayout.columnMargin(359f), 1e-3f)
+        assertEquals(32f, NowPlayingLayout.columnMargin(360f), 1e-3f)
+        // Five 44 buttons and four 16 gaps fit in the narrowest column.
+        assertTrue(NowPlayingLayout.MIN_COLUMN - 2 * NowPlayingLayout.columnMargin(NowPlayingLayout.MIN_COLUMN) >= 5 * 44 + 4 * 16)
+        assertEquals(288f, NowPlayingLayout.wideArtSize(320f, 1200f, visualiser = false), 1e-3f)
     }
 
     @Test

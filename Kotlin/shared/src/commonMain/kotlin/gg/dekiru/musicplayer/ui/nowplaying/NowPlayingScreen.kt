@@ -184,11 +184,11 @@ fun NowPlayingScreen(
             if (twoColumns) {
                 val left = NowPlayingLayout.leftColumnWidth(maxWidth.value)
                 val art = NowPlayingLayout.wideArtSize(left, maxHeight.value, showBars).dp
-                // Two columns, each scrolling on its own.
+                // Two equal columns, each scrolling on its own.
                 Row(Modifier.fillMaxSize()) {
                     Column(
                         Modifier.width(left.dp).fillMaxHeight().verticalScroll(rememberScrollState())
-                            .padding(start = 32.dp, end = 32.dp, top = 8.dp, bottom = 24.dp),
+                            .padding(horizontal = NowPlayingLayout.columnMargin(left).dp).padding(top = 8.dp, bottom = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {

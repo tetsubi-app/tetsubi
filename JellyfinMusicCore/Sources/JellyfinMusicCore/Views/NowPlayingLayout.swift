@@ -5,8 +5,9 @@ import SwiftUI
 /// Now Playing's layout rules in points, with no scaling. The width it is shown
 /// at picks the layout through `WindowWidthClass`: compact is one column (the
 /// queue below the controls), medium and expanded two (the player left, the
-/// queue panel right). An iPhone is always one column, even on its side. Same
-/// numbers as Kotlin's `NowPlayingLayout`.
+/// queue panel right), split equally. An iPhone is one column unless it is
+/// unfolded (an iPhone Duo's inner screen): a phone on its side is too short.
+/// Same numbers as Kotlin's `NowPlayingLayout`.
 public enum NowPlayingLayout {
     /// The cover on one column (a phone): at most 300.
     public static let compactMaxArt: CGFloat = 300
@@ -16,19 +17,38 @@ public enum NowPlayingLayout {
     /// Side room of the single column.
     public static let compactMargin: CGFloat = 16
 
-    /// Two columns from a medium width (600), never on an iPhone.
-    public static func usesTwoColumns(width: CGFloat, isPhone: Bool) -> Bool {
-        WindowWidthClass.resolve(width: width, isPhone: isPhone).isWide
+    /// An iPhone this tall on its shorter side is unfolded (an iPhone Duo's
+    /// inner screen, about 626 x 890), not an ordinary phone on its side (at
+    /// most about 440 tall).
+    public static let unfoldedPhoneMinHeight: CGFloat = 500
+
+    /// Two columns from a medium width (600). On an iPhone only when it is
+    /// unfolded: a phone on its side stays one column.
+    public static func usesTwoColumns(width: CGFloat, height: CGFloat, isPhone: Bool) -> Bool {
+        guard WindowWidthClass.of(width: width).isWide else { return false }
+        return !isPhone || min(width, height) >= unfoldedPhoneMinHeight
     }
+
+    /// The narrowest a column gets in two columns: room for the round buttons
+    /// (five 44s and their gaps, 284) inside the column's side margins.
+    public static let minColumnWidth: CGFloat = 320
 
     /// One column: as wide as fits between the margins, up to 300, and no more than 40% of the height.
     public static func compactArtSize(width: CGFloat, height: CGFloat) -> CGFloat {
         max(minArt, min(width - 2 * compactMargin, compactMaxArt, height * 0.4))
     }
 
-    /// The left column's width in two columns: 46% of the width, from 360 to 560.
+    /// The left column's width in two columns: half the width, so the player
+    /// and the queue are equal, but never under 320 (a 600 to 640 view gives
+    /// the queue the rest).
     public static func leftColumnWidth(width: CGFloat) -> CGFloat {
-        min(max(width * 0.46, 360), 560)
+        max(width / 2, minColumnWidth)
+    }
+
+    /// The player column's side margins: 32, or 16 in a column under 360 so
+    /// the round buttons still fit.
+    public static func columnMargin(columnWidth: CGFloat) -> CGFloat {
+        columnWidth >= 360 ? 32 : 16
     }
 
     /// The cover in two columns: as big as fits, so the title, progress and
@@ -36,7 +56,7 @@ public enum NowPlayingLayout {
     /// column is about 470 (550 with the visualiser).
     public static func wideArtSize(columnWidth: CGFloat, height: CGFloat, visualiser: Bool) -> CGFloat {
         let others: CGFloat = visualiser ? 550 : 470
-        let byWidth = min(columnWidth - 64, wideMaxArt)
+        let byWidth = min(columnWidth - 2 * columnMargin(columnWidth: columnWidth), wideMaxArt)
         return max(minArt, min(byWidth, height - others))
     }
 
