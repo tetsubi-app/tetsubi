@@ -397,9 +397,10 @@ private extension View {
     /// playing an album (`PlayerManager.isNowPlayingPresented`). Its artist
     /// line calls `onShowArtist`; `onDismiss` runs once the sheet has gone.
     ///
-    /// iPad: a full-screen cover, as a sheet there is a form about 580 pt
-    /// wide and Now Playing's two columns need 600 (`NowPlayingLayout`).
-    /// iPhone and Mac keep the sheet.
+    /// iPad, and an unfolded iPhone: a full-screen cover, as a sheet there is
+    /// a form about 580 pt wide and Now Playing's two columns need 600
+    /// (`NowPlayingLayout.coversScreen`). An ordinary iPhone and the Mac keep
+    /// the sheet.
     @ViewBuilder
     func nowPlayingSheet(player: PlayerManager?,
                          onShowArtist: @escaping (JellyfinArtist) -> Void,
@@ -409,15 +410,9 @@ private extension View {
             set: { player?.isNowPlayingPresented = $0 }
         )
         #if os(iOS)
-        if NowPlayingPresentation.usesFullScreenCover(idiom: UIDevice.current.userInterfaceIdiom) {
-            fullScreenCover(isPresented: isPresented, onDismiss: onDismiss) {
-                nowPlayingContent(player: player, onShowArtist: onShowArtist)
-            }
-        } else {
-            sheet(isPresented: isPresented, onDismiss: onDismiss) {
-                nowPlayingContent(player: player, onShowArtist: onShowArtist)
-            }
-        }
+        modifier(NowPlayingPresenter(isPresented: isPresented, onDismiss: onDismiss) {
+            nowPlayingContent(player: player, onShowArtist: onShowArtist)
+        })
         #else
         sheet(isPresented: isPresented, onDismiss: onDismiss) {
             nowPlayingContent(player: player, onShowArtist: onShowArtist)
@@ -426,7 +421,7 @@ private extension View {
     }
 
     @ViewBuilder
-    private func nowPlayingContent(player: PlayerManager?,
+    fileprivate func nowPlayingContent(player: PlayerManager?,
                                    onShowArtist: @escaping (JellyfinArtist) -> Void) -> some View {
         if let player {
             NowPlayingView(manager: player, onShowArtist: onShowArtist) {
@@ -523,13 +518,23 @@ struct SidebarConnectionRow: View {
 }
 
 #if os(iOS)
-/// How Now Playing is presented on iOS.
-enum NowPlayingPresentation {
-    /// iPad covers the screen (the two-column layout needs ≥ 600 pt, more
-    /// than an iPad sheet's width); iPhone keeps the sheet, even on its side
-    /// where a Max is regular width.
-    static func usesFullScreenCover(idiom: UIUserInterfaceIdiom) -> Bool {
-        idiom == .pad
+/// Presents Now Playing on iOS: over the whole screen on an iPad and on an
+/// unfolded iPhone, as a sheet on an ordinary iPhone
+/// (`NowPlayingLayout.coversScreen`). It follows the window's size, so an
+/// iPhone that is unfolded or folded with Now Playing open changes over.
+private struct NowPlayingPresenter<Sheet: View>: ViewModifier {
+    let isPresented: Binding<Bool>
+    let onDismiss: () -> Void
+    @ViewBuilder let sheet: () -> Sheet
+    @State private var window: CGSize = .zero
+
+    func body(content: Content) -> some View {
+        let covers = NowPlayingLayout.coversScreen(
+            isPad: UIDevice.current.userInterfaceIdiom == .pad, width: window.width, height: window.height)
+        content
+            .onGeometryChange(for: CGSize.self) { $0.size } action: { window = $0 }
+            .fullScreenCover(isPresented: covers ? isPresented : .constant(false), onDismiss: onDismiss, content: sheet)
+            .sheet(isPresented: covers ? .constant(false) : isPresented, onDismiss: onDismiss, content: sheet)
     }
 }
 #endif

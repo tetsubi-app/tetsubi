@@ -29,6 +29,15 @@ public enum NowPlayingLayout {
         return !isPhone || min(width, height) >= unfoldedPhoneMinHeight
     }
 
+    /// Whether Now Playing covers the whole screen on iOS, not a sheet. On a
+    /// wide screen a sheet is a card about 580 wide, under the 600 that two
+    /// columns need: so an iPad always, and an iPhone while it is unfolded
+    /// (`width` and `height` are the window's). An ordinary iPhone keeps the
+    /// sheet, on its side too.
+    public static func coversScreen(isPad: Bool, width: CGFloat, height: CGFloat) -> Bool {
+        isPad || usesTwoColumns(width: width, height: height, isPhone: true)
+    }
+
     /// The narrowest a column gets in two columns: room for the round buttons
     /// (five 44s and their gaps, 284) inside the column's side margins.
     public static let minColumnWidth: CGFloat = 320

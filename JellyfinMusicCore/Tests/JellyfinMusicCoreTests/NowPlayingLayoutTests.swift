@@ -25,6 +25,18 @@ final class NowPlayingLayoutTests: XCTestCase {
         XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 445, height: 600, isPhone: true))
     }
 
+    func testNowPlayingCoversTheScreenOnAnIpadAndAnUnfoldedIphone() {
+        // A sheet on a wide screen is a card too narrow for two columns.
+        XCTAssertTrue(NowPlayingLayout.coversScreen(isPad: true, width: 834, height: 1194))
+        XCTAssertTrue(NowPlayingLayout.coversScreen(isPad: true, width: 320, height: 800))    // an iPad in a narrow split
+        XCTAssertTrue(NowPlayingLayout.coversScreen(isPad: false, width: 626, height: 890))   // an unfolded iPhone Duo
+        XCTAssertTrue(NowPlayingLayout.coversScreen(isPad: false, width: 890, height: 626))
+        // An ordinary iPhone keeps the sheet, on its side too, and before the window is measured.
+        XCTAssertFalse(NowPlayingLayout.coversScreen(isPad: false, width: 393, height: 852))
+        XCTAssertFalse(NowPlayingLayout.coversScreen(isPad: false, width: 932, height: 430))
+        XCTAssertFalse(NowPlayingLayout.coversScreen(isPad: false, width: 0, height: 0))
+    }
+
     func testWideViewsGetTwoColumns() {
         XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 600, height: 800, isPhone: false))
         XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 834, height: 800, isPhone: false))     // an iPad Pro 11 portrait
