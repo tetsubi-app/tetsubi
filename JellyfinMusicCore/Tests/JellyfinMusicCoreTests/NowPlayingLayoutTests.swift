@@ -2,33 +2,42 @@ import XCTest
 @testable import JellyfinMusicCore
 
 /// Now Playing's layout rules (`NowPlayingLayout`): one column on compact
-/// widths and on any iPhone, two columns from a medium width (600), sizes in
-/// plain points. Kotlin's `NowPlayingLayout` uses the same numbers.
+/// widths and on an iPhone that isn't unfolded, two equal columns from a
+/// medium width (600), sizes in plain points. Kotlin's `NowPlayingLayout` uses the same numbers.
 final class NowPlayingLayoutTests: XCTestCase {
 
     func testNarrowViewsKeepOneColumn() {
-        XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 393, isPhone: true))     // an iPhone
-        XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 466, isPhone: false))    // a narrow window
-        XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 599, isPhone: false))
+        XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 393, height: 852, isPhone: true))     // an iPhone
+        XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 466, height: 800, isPhone: false))    // a narrow window
+        XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 599, height: 800, isPhone: false))
     }
 
     func testAnIphoneOnItsSideKeepsOneColumn() {
         XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 932, height: 430, isPhone: true))
     }
 
+    func testAnUnfoldedIphoneGetsTwoColumns() {
+        // An iPhone Duo's inner screen, both ways round (less its safe areas).
+        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 626, height: 850, isPhone: true))
+        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 830, height: 600, isPhone: true))
+        // Folded, or one half of a split: one column.
+        XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 466, height: 640, isPhone: true))
+        XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 445, height: 600, isPhone: true))
+    }
+
     func testWideViewsGetTwoColumns() {
-        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 600, isPhone: false))
-        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 834, isPhone: false))     // an iPad Pro 11 portrait
-        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 1194, isPhone: false))    // landscape
-        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 980, isPhone: false))     // a Mac sheet
+        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 600, height: 800, isPhone: false))
+        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 834, height: 800, isPhone: false))     // an iPad Pro 11 portrait
+        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 1194, height: 800, isPhone: false))    // landscape
+        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 980, height: 800, isPhone: false))     // a Mac sheet
     }
 
     func testTheMacsUIScaleDoesNotChangeTheThreshold() {
         let saved = UIScale.shared.factor
         defer { UIScale.shared.factor = saved }
         UIScale.shared.factor = 1.5
-        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 600, isPhone: false))
-        XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 599, isPhone: false))
+        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 600, height: 800, isPhone: false))
+        XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: 599, height: 800, isPhone: false))
     }
 
     func testOneColumnCoverFitsTheWidthAnd40PercentOfTheHeight() {
@@ -38,10 +47,21 @@ final class NowPlayingLayoutTests: XCTestCase {
         XCTAssertEqual(NowPlayingLayout.compactArtSize(width: 932, height: 300), 140)   // never tiny
     }
 
-    func testTheLeftColumnIs46PercentBetween360And560() {
-        XCTAssertEqual(NowPlayingLayout.leftColumnWidth(width: 600), 360)
-        XCTAssertEqual(NowPlayingLayout.leftColumnWidth(width: 1000), 460, accuracy: 0.01)
-        XCTAssertEqual(NowPlayingLayout.leftColumnWidth(width: 2000), 560)
+    func testTheColumnsAreEqualFrom640() {
+        XCTAssertEqual(NowPlayingLayout.leftColumnWidth(width: 600), 320)    // never under 320
+        XCTAssertEqual(NowPlayingLayout.leftColumnWidth(width: 640), 320)
+        XCTAssertEqual(NowPlayingLayout.leftColumnWidth(width: 890), 445)    // an unfolded iPhone Duo on its side
+        XCTAssertEqual(NowPlayingLayout.leftColumnWidth(width: 1000), 500)
+        XCTAssertEqual(NowPlayingLayout.leftColumnWidth(width: 2000), 1000)  // no cap
+    }
+
+    func testANarrowColumnHasNarrowerMarginsSoTheButtonsFit() {
+        XCTAssertEqual(NowPlayingLayout.columnMargin(columnWidth: 320), 16)
+        XCTAssertEqual(NowPlayingLayout.columnMargin(columnWidth: 359), 16)
+        XCTAssertEqual(NowPlayingLayout.columnMargin(columnWidth: 360), 32)
+        // Five 44 buttons and four 16 gaps fit in the narrowest column.
+        XCTAssertGreaterThanOrEqual(NowPlayingLayout.minColumnWidth - 2 * NowPlayingLayout.columnMargin(columnWidth: NowPlayingLayout.minColumnWidth), 5 * 44 + 4 * 16)
+        XCTAssertEqual(NowPlayingLayout.wideArtSize(columnWidth: 320, height: 1200, visualiser: false), 288)  // 320 - 2 x 16
     }
 
     func testTheCoverShrinksSoTheControlsStayOnScreen() {
@@ -68,12 +88,12 @@ final class NowPlayingLayoutTests: XCTestCase {
         // Narrowed under 860: the card at once, not two columns on the way down.
         for width in stride(from: CGFloat(859), through: 460, by: -1) {
             XCTAssertEqual(size(width, 800).width, 460)
-            XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: size(width, 800).width, isPhone: false))
+            XCTAssertFalse(NowPlayingLayout.usesTwoColumns(width: size(width, 800).width, height: 800, isPhone: false))
         }
         // Widened again: two columns again, with room for the queue.
         XCTAssertEqual(size(860, 800).width, 700)
-        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 700, isPhone: false))
-        XCTAssertGreaterThanOrEqual(700 - NowPlayingLayout.leftColumnWidth(width: 700), 340)
+        XCTAssertTrue(NowPlayingLayout.usesTwoColumns(width: 700, height: 800, isPhone: false))
+        XCTAssertEqual(NowPlayingLayout.leftColumnWidth(width: 700), 350)   // half each
         // Never bigger than the window, down to its 360 x 480 minimum; a window not measured yet gets the card.
         XCTAssertEqual(size(360, 480), CGSize(width: 360, height: 480))
         XCTAssertEqual(size(0, 0), CGSize(width: 460, height: 700))
@@ -86,12 +106,5 @@ final class NowPlayingLayoutTests: XCTestCase {
         XCTAssertEqual(NowPlayingView.repeatLabel(.off), "Off")
         XCTAssertEqual(NowPlayingView.repeatLabel(.one), "1")
         XCTAssertEqual(NowPlayingView.repeatLabel(.all), "All")
-    }
-}
-
-private extension NowPlayingLayout {
-    /// The rule does not look at the height (a phone on its side is a phone); this keeps a test's intent readable.
-    static func usesTwoColumns(width: CGFloat, height: CGFloat, isPhone: Bool) -> Bool {
-        usesTwoColumns(width: width, isPhone: isPhone)
     }
 }

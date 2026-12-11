@@ -57,7 +57,7 @@ public struct NowPlayingView: View {
     public var body: some View {
         GeometryReader { geo in
             Group {
-                if NowPlayingLayout.usesTwoColumns(width: geo.size.width, isPhone: AppRootView.isPhone) {
+                if NowPlayingLayout.usesTwoColumns(width: geo.size.width, height: geo.size.height, isPhone: AppRootView.isPhone) {
                     wideLayout(size: geo.size)
                 } else {
                     compactLayout(size: geo.size)
@@ -110,7 +110,7 @@ public struct NowPlayingView: View {
                     topBar
                     player(artSize: art)
                 }
-                .padding(.horizontal, Spacing.xxl)
+                .padding(.horizontal, NowPlayingLayout.columnMargin(columnWidth: left))
                 .padding(.top, Spacing.s)
                 .padding(.bottom, Spacing.xl)
             }
