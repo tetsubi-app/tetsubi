@@ -64,7 +64,9 @@ public struct PageControls: View {
             EmptyView()
         } else if PageControlsRule.showsInline(windowWidth: windowWidth) {
             HStack(spacing: Spacing.s) {
-                if let shuffle { ActionChip("Shuffle again", action: shuffle) }
+                // Fixed like MenuPill: the header's title and this chip are both
+                // flexible, and next to the sidebar the chip was squeezed to nothing.
+                if let shuffle { ActionChip("Shuffle again", action: shuffle).fixedSize() }
                 if let sort { MenuPill(menu: sort) }
                 if let filter { MenuPill(menu: filter) }
                 if let view { ViewControl(view: view, onView: onView) }
