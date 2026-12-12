@@ -58,5 +58,8 @@ class NowPlayingLayoutTest {
         assertEquals(420f, NowPlayingLayout.wideArtSize(560f, 1000f, visualiser = false), 1e-3f)
         assertEquals(170f, NowPlayingLayout.wideArtSize(560f, 600f, visualiser = false), 1e-3f)
         assertEquals(140f, NowPlayingLayout.wideArtSize(560f, 600f, visualiser = true), 1e-3f)
+        // Measured: the rest of the column, not the guess.
+        assertEquals(235f, NowPlayingLayout.wideArtSize(455f, 635f, visualiser = false, rest = 400f), 1e-3f)
+        assertEquals(391f, NowPlayingLayout.wideArtSize(455f, 1200f, visualiser = false, rest = 400f), 1e-3f)
     }
 }

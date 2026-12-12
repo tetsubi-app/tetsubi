@@ -42,6 +42,10 @@ public struct NowPlayingView: View {
     /// progress line. Nil until worked out, or if the art has none.
     @State private var artAccent: Color?
 
+    /// The height of the player column less its cover, as last measured
+    /// (two columns only), so the cover takes exactly the room that is left.
+    @State private var wideRest: CGFloat?
+
     // MARK: Init
 
     public init(manager: PlayerManager,
@@ -58,7 +62,7 @@ public struct NowPlayingView: View {
         GeometryReader { geo in
             Group {
                 if NowPlayingLayout.usesTwoColumns(width: geo.size.width, height: geo.size.height, isPhone: AppRootView.isPhone) {
-                    wideLayout(size: geo.size)
+                    wideLayout(size: geo.size, fold: Self.fold(in: geo))
                 } else {
                     compactLayout(size: geo.size)
                 }
@@ -101,9 +105,11 @@ public struct NowPlayingView: View {
 
     /// Two columns, each scrolling on its own: the player (with close and ⋯
     /// on top) and the queue in a panel.
-    private func wideLayout(size: CGSize) -> some View {
-        let left = NowPlayingLayout.leftColumnWidth(width: size.width)
-        let art = NowPlayingLayout.wideArtSize(columnWidth: left, height: size.height, visualiser: showVisualiser)
+    /// On an unfolded iPhone Duo the split sits on the fold, with the band
+    /// around it left empty (`NowPlayingLayout.columns`).
+    private func wideLayout(size: CGSize, fold: CGRect?) -> some View {
+        let (left, gap) = NowPlayingLayout.columns(width: size.width, fold: fold)
+        let art = NowPlayingLayout.wideArtSize(columnWidth: left, height: size.height, visualiser: showVisualiser, rest: wideRest)
         return HStack(alignment: .top, spacing: 0) {
             ScrollView {
                 VStack(spacing: Spacing.l) {
@@ -113,8 +119,16 @@ public struct NowPlayingView: View {
                 .padding(.horizontal, NowPlayingLayout.columnMargin(columnWidth: left))
                 .padding(.top, Spacing.s)
                 .padding(.bottom, Spacing.xl)
+                // Everything but the cover, measured, so the cover fills what is left
+                // (a guess left a gap under the buttons on a short screen).
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                    let rest = height - art
+                    if abs(rest - (wideRest ?? 0)) > 0.5 { wideRest = rest }
+                }
             }
             .frame(width: left)
+
+            Color.clear.frame(width: gap)
 
             if manager.playQueue.currentEntry != nil {
                 VStack(spacing: 0) {
@@ -136,6 +150,19 @@ public struct NowPlayingView: View {
                 Color.clear
             }
         }
+    }
+
+    /// The band the system keeps clear around the fold of a foldable iPhone,
+    /// in this view's coordinates; inactive regions too, so the split stays
+    /// on the fold when the phone is flat. Nil elsewhere, and for the first
+    /// few layout passes before the system reports it.
+    private static func fold(in geo: GeometryProxy) -> CGRect? {
+        #if os(iOS)
+        if #available(iOS 27.1, *) {
+            return geo.reservedRegions(kind: .division, options: .includeInactive).first?.frame
+        }
+        #endif
+        return nil
     }
 
     /// Art, titles, progress and buttons: the single column's top and the left column.

@@ -67,6 +67,26 @@ final class NowPlayingLayoutTests: XCTestCase {
         XCTAssertEqual(NowPlayingLayout.leftColumnWidth(width: 2000), 1000)  // no cap
     }
 
+    func testTheSplitSitsOnTheFold() {
+        // An unfolded iPhone Duo held like a book: a 40 band down the middle.
+        let band = CGRect(x: 455, y: 0, width: 40, height: 669)
+        XCTAssertEqual(NowPlayingLayout.columns(width: 951, fold: band).left, 455)
+        XCTAssertEqual(NowPlayingLayout.columns(width: 951, fold: band).gap, 40)
+        // Off centre (a safe area on one side): still on the fold.
+        let off = CGRect(x: 420, y: 0, width: 40, height: 669)
+        XCTAssertEqual(NowPlayingLayout.columns(width: 900, fold: off).left, 420)
+    }
+
+    func testAFoldAcrossTheScreenOrNoneGivesEqualHalves() {
+        let across = CGRect(x: 0, y: 455, width: 669, height: 40)
+        XCTAssertEqual(NowPlayingLayout.columns(width: 669, fold: across).left, 334.5)
+        XCTAssertEqual(NowPlayingLayout.columns(width: 669, fold: across).gap, 0)
+        XCTAssertEqual(NowPlayingLayout.columns(width: 1000, fold: nil).left, 500)
+        // A fold that would squeeze a column under 280 is ignored.
+        let nearEdge = CGRect(x: 200, y: 0, width: 40, height: 669)
+        XCTAssertEqual(NowPlayingLayout.columns(width: 951, fold: nearEdge).left, 475.5)
+    }
+
     func testANarrowColumnHasNarrowerMarginsSoTheButtonsFit() {
         XCTAssertEqual(NowPlayingLayout.columnMargin(columnWidth: 320), 16)
         XCTAssertEqual(NowPlayingLayout.columnMargin(columnWidth: 359), 16)
@@ -82,6 +102,10 @@ final class NowPlayingLayoutTests: XCTestCase {
         XCTAssertEqual(NowPlayingLayout.wideArtSize(columnWidth: 460, height: 700, visualiser: false), 230)   // 700 - 470
         XCTAssertEqual(NowPlayingLayout.wideArtSize(columnWidth: 460, height: 700, visualiser: true), 150)    // the visualiser takes 80
         XCTAssertEqual(NowPlayingLayout.wideArtSize(columnWidth: 460, height: 300, visualiser: false), 140)   // never tiny
+        // Measured: the rest of the column, not the guess. An unfolded iPhone Duo is 635 tall.
+        XCTAssertEqual(NowPlayingLayout.wideArtSize(columnWidth: 455, height: 635, visualiser: false), 165)
+        XCTAssertEqual(NowPlayingLayout.wideArtSize(columnWidth: 455, height: 635, visualiser: false, rest: 400), 235)
+        XCTAssertEqual(NowPlayingLayout.wideArtSize(columnWidth: 455, height: 1200, visualiser: false, rest: 400), 391)  // still by the width
     }
 
     func testMacSheetOpensWideOnlyWhenTheWindowHasRoom() {

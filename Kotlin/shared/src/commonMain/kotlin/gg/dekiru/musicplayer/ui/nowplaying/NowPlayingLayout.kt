@@ -39,10 +39,12 @@ object NowPlayingLayout {
 
     /**
      * The cover in two columns: as big as fits, so the title, progress and buttons below it are all
-     * on screen without scrolling. The rest of that column is about 430 (510 with the visualiser).
+     * on screen without scrolling. [rest] is the height of everything else in the column (top bar,
+     * titles, progress, buttons, gaps and margins) as measured; until it has been, a cautious guess
+     * of 430 (510 with the visualiser).
      */
-    fun wideArtSize(columnWidth: Float, height: Float, visualiser: Boolean): Float {
-        val others = if (visualiser) 510f else 430f
+    fun wideArtSize(columnWidth: Float, height: Float, visualiser: Boolean, rest: Float? = null): Float {
+        val others = rest ?: if (visualiser) 510f else 430f
         val byWidth = minOf(columnWidth - 2 * columnMargin(columnWidth), WIDE_MAX_ART)
         return maxOf(MIN_ART, minOf(byWidth, height - others))
     }

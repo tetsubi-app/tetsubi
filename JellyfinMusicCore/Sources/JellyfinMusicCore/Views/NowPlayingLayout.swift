@@ -54,6 +54,20 @@ public enum NowPlayingLayout {
         max(width / 2, minColumnWidth)
     }
 
+    /// The two columns around a fold (an unfolded iPhone Duo held like a
+    /// book): `fold` is the band the system keeps clear around it, in the
+    /// view's own coordinates. The player column ends where the band starts
+    /// and the queue starts where it ends, so the split sits on the fold and
+    /// nothing is drawn across it. No fold, one that runs across the screen
+    /// (taller than wide is down it), or one that would leave either column
+    /// under 280: the plain equal halves (`leftColumnWidth`) with no gap.
+    public static func columns(width: CGFloat, fold: CGRect?) -> (left: CGFloat, gap: CGFloat) {
+        if let fold, fold.height > fold.width, fold.minX >= 280, width - fold.maxX >= 280 {
+            return (fold.minX, fold.width)
+        }
+        return (leftColumnWidth(width: width), 0)
+    }
+
     /// The player column's side margins: 32, or 16 in a column under 360 so
     /// the round buttons still fit.
     public static func columnMargin(columnWidth: CGFloat) -> CGFloat {
@@ -61,10 +75,12 @@ public enum NowPlayingLayout {
     }
 
     /// The cover in two columns: as big as fits, so the title, progress and
-    /// buttons below it are all on screen without scrolling. The rest of that
-    /// column is about 470 (550 with the visualiser).
-    public static func wideArtSize(columnWidth: CGFloat, height: CGFloat, visualiser: Bool) -> CGFloat {
-        let others: CGFloat = visualiser ? 550 : 470
+    /// buttons below it are all on screen without scrolling. `rest` is the
+    /// height of everything else in the column (top bar, titles, progress,
+    /// buttons, gaps and margins) as measured; until it has been, a cautious
+    /// guess of 470 (550 with the visualiser).
+    public static func wideArtSize(columnWidth: CGFloat, height: CGFloat, visualiser: Bool, rest: CGFloat? = nil) -> CGFloat {
+        let others: CGFloat = rest ?? (visualiser ? 550 : 470)
         let byWidth = min(columnWidth - 2 * columnMargin(columnWidth: columnWidth), wideMaxArt)
         return max(minArt, min(byWidth, height - others))
     }

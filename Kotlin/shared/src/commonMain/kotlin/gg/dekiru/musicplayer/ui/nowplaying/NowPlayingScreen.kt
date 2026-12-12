@@ -48,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.backhandler.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -183,11 +184,19 @@ fun NowPlayingScreen(
             }
             if (twoColumns) {
                 val left = NowPlayingLayout.leftColumnWidth(maxWidth.value)
-                val art = NowPlayingLayout.wideArtSize(left, maxHeight.value, showBars).dp
+                // Everything in the player column but the cover, measured, so the cover fills what is
+                // left (a guess left a gap under the buttons on a short screen).
+                var rest by remember { mutableStateOf<Float?>(null) }
+                val density = LocalDensity.current
+                val art = NowPlayingLayout.wideArtSize(left, maxHeight.value, showBars, rest).dp
                 // Two equal columns, each scrolling on its own.
                 Row(Modifier.fillMaxSize()) {
                     Column(
                         Modifier.width(left.dp).fillMaxHeight().verticalScroll(rememberScrollState())
+                            .onSizeChanged { size ->
+                                val measured = with(density) { size.height.toDp() }.value - art.value
+                                if (kotlin.math.abs(measured - (rest ?: 0f)) > 0.5f) rest = measured
+                            }
                             .padding(horizontal = NowPlayingLayout.columnMargin(left).dp).padding(top = 8.dp, bottom = 24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(16.dp),
